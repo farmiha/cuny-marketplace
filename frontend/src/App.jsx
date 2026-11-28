@@ -31,39 +31,113 @@ function AppShell() {
   const { pathname } = useLocation();
   const isGuide = pathname === "/guide";
   return (
-    <div data-campus={campus}>
+    // min-height + flex keeps the footer at the bottom of the screen on short pages
+    <div
+      data-campus={campus}
+      style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}
+    >
       <IntroCurtain />
       <Navbar />
       <OutcomeNotice />
-      <main className="mp-main">
+      <main className="mp-main" style={{ flex: 1 }}>
         {/* the guide has its own full-width background, so it skips the .wrap */}
         {isGuide ? (
           <Guide />
         ) : (
-        <div className="wrap mp-bleed">
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/browse" element={<Browse />} />
-            <Route path="/listing/:id" element={<ListingDetail />} />
-            <Route path="/seller/:id" element={<Legacy><SellerProfile /></Legacy>} />
-            <Route path="/following" element={<Legacy><Following /></Legacy>} />
-            <Route path="/post" element={<Post />} />
-            <Route path="/login" element={<AuthPages />} />
-            <Route path="/dashboard" element={<Legacy><Dashboard /></Legacy>} />
-            <Route path="/messages" element={<Legacy><MessagesPage /></Legacy>} />
-            <Route path="/profile" element={<Legacy><ProfilePage /></Legacy>} />
-            <Route path="/about" element={<Legacy><About /></Legacy>} />
-            <Route path="/cart" element={<Legacy><Cart /></Legacy>} />
-            <Route path="/checkout" element={<Legacy><Checkout /></Legacy>} />
-            <Route path="/order/:orderId/confirmation" element={<Legacy><OrderConfirmation /></Legacy>} />
-            <Route path="/notifications" element={<Notifications />} />
-            <Route path="/analytics" element={<AnalyticsDashboard />} />
-            <Route path="/wanted" element={<Wanted />} />
-            <Route path="/wanted/new" element={<WantedPost />} />
-            <Route path="/wanted/:id" element={<WantedDetail />} />
-            <Route path="/admin/reports" element={<Legacy><AdminReports /></Legacy>} />
-          </Routes>
-        </div>
+          <div className="wrap mp-bleed">
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/browse" element={<Browse />} />
+              <Route path="/listing/:id" element={<ListingDetail />} />
+              <Route
+                path="/seller/:id"
+                element={
+                  <Legacy>
+                    <SellerProfile />
+                  </Legacy>
+                }
+              />
+              <Route
+                path="/following"
+                element={
+                  <Legacy>
+                    <Following />
+                  </Legacy>
+                }
+              />
+              <Route path="/post" element={<Post />} />
+              <Route path="/login" element={<AuthPages />} />
+              <Route
+                path="/dashboard"
+                element={
+                  <Legacy>
+                    <Dashboard />
+                  </Legacy>
+                }
+              />
+              <Route
+                path="/messages"
+                element={
+                  <Legacy>
+                    <MessagesPage />
+                  </Legacy>
+                }
+              />
+              <Route
+                path="/profile"
+                element={
+                  <Legacy>
+                    <ProfilePage />
+                  </Legacy>
+                }
+              />
+              <Route
+                path="/about"
+                element={
+                  <Legacy>
+                    <About />
+                  </Legacy>
+                }
+              />
+              <Route
+                path="/cart"
+                element={
+                  <Legacy>
+                    <Cart />
+                  </Legacy>
+                }
+              />
+              <Route
+                path="/checkout"
+                element={
+                  <Legacy>
+                    <Checkout />
+                  </Legacy>
+                }
+              />
+              <Route
+                path="/order/:orderId/confirmation"
+                element={
+                  <Legacy>
+                    <OrderConfirmation />
+                  </Legacy>
+                }
+              />
+              <Route path="/notifications" element={<Notifications />} />
+              <Route path="/analytics" element={<AnalyticsDashboard />} />
+              <Route path="/wanted" element={<Wanted />} />
+              <Route path="/wanted/new" element={<WantedPost />} />
+              <Route path="/wanted/:id" element={<WantedDetail />} />
+              <Route
+                path="/admin/reports"
+                element={
+                  <Legacy>
+                    <AdminReports />
+                  </Legacy>
+                }
+              />
+            </Routes>
+          </div>
         )}
       </main>
       <Footer />
