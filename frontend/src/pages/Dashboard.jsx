@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useSearchParams, useNavigate, Navigate } from "react-router-dom";
 import { CAMPUS_ORDER, CAMPUS_THEMES } from "../data/campusThemes";
 import { useCampusTheme } from "../hooks/useCampusTheme";
+import { useShopAll } from "../hooks/useShopAll";
 import { supabase } from "../lib/supabaseClient";
 import { apiFetch } from "../lib/apiClient";
 import { createTempClient } from "../lib/tempSupabase";
@@ -284,7 +285,7 @@ function ProfileTab() {
   const navigate = useNavigate();
   const { campus, setCampus } = useCampusTheme();
   const [role, setRole] = useState("buyer");
-  const [shopAll, setShopAll] = useState(false);
+  const [shopAll, setShopAll] = useShopAll();
 
   // the logged in user's real profile
   const [profile, setProfile] = useState(null);

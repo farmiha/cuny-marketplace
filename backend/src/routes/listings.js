@@ -34,6 +34,45 @@ async function getPostingLimit(userId) {
   };
 }
 
+// words that don't help tell two items apart when we compare titles
+const STOP_WORDS = new Set([
+  "the",
+  "and",
+  "for",
+  "with",
+  "new",
+  "used",
+  "like",
+  "good",
+  "set",
+  "edition",
+  "textbook",
+  "book",
+  "ed",
+  "college",
+  "course",
+  "great",
+  "condition",
+  "small",
+  "large",
+  "free",
+  "cheap",
+  "sale",
+  "selling",
+  "barely",
+  "works",
+  "working",
+]);
+
+// turns a title into a list of useful lowercase words
+function titleWords(title) {
+  return String(title || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
+}
+
 // this gets every listing that's currently active in browsing page
 router.get("/", async (req, res) => {
   const listings = await prisma.listing.findMany({
@@ -124,8 +163,8 @@ router.get("/:id", async (req, res) => {
 
   if (!listing) return res.status(404).json({ message: "Not found" });
   if (["under_review", "removed"].includes(listing.status)) {
-  return res.status(404).json({ message: "Not found" });
-}
+    return res.status(404).json({ message: "Not found" });
+  }
 
   // a suspended seller's listing is treated as gone
   const owner = await prisma.user.findUnique({
@@ -136,6 +175,82 @@ router.get("/:id", async (req, res) => {
 
   const { _count, ...rest } = listing;
   res.json({ ...rest, saveCount: _count.saves });
+});
+
+// this finds similar listings (same category, matching title words) at OTHER campuses,
+// so a buyer can see if the price is fair. It only reads data, nothing is changed.
+router.get("/:id/similar", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id))
+    return res.status(404).json({ message: "Not found" });
+
+  const listing = await prisma.listing.findUnique({ where: { id } });
+  if (!listing) return res.status(404).json({ message: "Not found" });
+
+  const words = titleWords(listing.title);
+  if (words.length === 0) {
+    return res.json({
+      count: 0,
+      min: null,
+      max: null,
+      average: null,
+      items: [],
+    });
+  }
+
+  const candidates = await prisma.listing.findMany({
+    where: {
+      status: "active",
+      id: { not: id },
+      campusId: { not: listing.campusId },
+      categoryId: listing.categoryId,
+      seller: { suspendedAt: null },
+    },
+    select: {
+      id: true,
+      title: true,
+      price: true,
+      condition: true,
+      imageUrl: true,
+      createdAt: true,
+      campus: { select: { name: true } },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 300,
+  });
+
+  // keep the ones that share at least one word with this title, best matches first
+  const matches = candidates
+    .map((c) => {
+      const theirs = new Set(titleWords(c.title));
+      return { ...c, shared: words.filter((w) => theirs.has(w)).length };
+    })
+    .filter((c) => c.shared > 0)
+    .sort((a, b) => b.shared - a.shared || b.createdAt - a.createdAt);
+
+  if (matches.length === 0) {
+    return res.json({
+      count: 0,
+      min: null,
+      max: null,
+      average: null,
+      items: [],
+    });
+  }
+
+  const prices = matches.map((m) => Number(m.price));
+  const total = prices.reduce((sum, p) => sum + p, 0);
+
+  res.json({
+    count: matches.length,
+    min: Math.min(...prices),
+    max: Math.max(...prices),
+    average: Math.round(total / prices.length),
+    items: matches.slice(0, 6).map(({ shared, createdAt, ...item }) => ({
+      ...item,
+      campusName: item.campus?.name ?? null,
+    })),
+  });
 });
 
 // this creates a new listing from the new listing form
