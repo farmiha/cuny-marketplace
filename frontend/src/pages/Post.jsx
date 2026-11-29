@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useCampusTheme } from "../hooks/useCampusTheme";
-import { CATEGORIES } from "../data/campusThemes";
+import { CATEGORIES, getCampusKey } from "../data/campusThemes";
 import { supabase } from "../lib/supabaseClient";
 import { apiFetch } from "../lib/apiClient";
 import SignInModal from "../components/SignInModal";
@@ -23,7 +23,7 @@ function formatNextPost(iso) {
 }
 
 export default function Post() {
-  const { theme } = useCampusTheme();
+  const { theme, campus } = useCampusTheme();
   const navigate = useNavigate();
   const [showSignIn, setShowSignIn] = useState(false);
   const [imageFile, setImageFile] = useState(null);
@@ -89,12 +89,20 @@ export default function Post() {
         return;
       }
 
-      // the listing goes under the poster's own campus
       const me = await apiFetch("/auth/me", { headers: authHeaders });
       if (!me) {
         setError("Finish signing up before posting a listing.");
         setSaving(false);
         return;
+      }
+
+      // the listing goes under the campus picked in the navbar.
+      // If "All CUNY" is picked, it goes under the poster's own campus.
+      let campusId = me.campusId;
+      if (campus !== "all") {
+        const campuses = await apiFetch("/campuses");
+        const picked = campuses.find((c) => getCampusKey(c.name) === campus);
+        if (picked) campusId = picked.id;
       }
 
       // upload the image (if there is one) to the listing-images bucket
@@ -120,7 +128,7 @@ export default function Post() {
           title: form.title,
           price: form.price,
           categoryName: form.category,
-          campusId: me.campusId,
+          campusId,
           location: form.location || undefined,
           condition: form.condition || undefined,
           description: form.description || undefined,
