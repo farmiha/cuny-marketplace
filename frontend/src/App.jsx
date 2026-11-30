@@ -25,6 +25,7 @@ import WantedDetail from "./pages/WantedDetail";
 import Notifications from "./pages/Notifications";
 import Guide from "./pages/Guide";
 import AdminReports from "./pages/AdminReports";
+import OnboardingTour from "./components/OnboardingTour"; 
 
 function AppShell() {
   const { campus } = useCampusTheme();
@@ -39,6 +40,7 @@ function AppShell() {
       <IntroCurtain />
       <Navbar />
       <OutcomeNotice />
+       <OnboardingTour />
       <main className="mp-main" style={{ flex: 1 }}>
         {/* the guide has its own full-width background, so it skips the .wrap */}
         {isGuide ? (
