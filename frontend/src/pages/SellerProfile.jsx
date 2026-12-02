@@ -79,6 +79,24 @@ export default function SellerProfile() {
         }}
       >
         <h2 style={{ margin: 0 }}>{seller.name || "CUNY student"}</h2>
+        {seller.isAdmin && (
+          <span
+            style={{
+              padding: "3px 14px",
+              borderRadius: 999,
+              background: "#fff",
+              color: "#1f3a6e",
+              border: "2px solid #1f3a6e",
+              fontSize: 12,
+              fontWeight: 800,
+              letterSpacing: ".08em",
+              textTransform: "uppercase",
+              lineHeight: 1.4,
+            }}
+          >
+            Admin
+          </span>
+        )}
         <FollowButton
           sellerId={seller.id}
           sellerName={seller.name}
