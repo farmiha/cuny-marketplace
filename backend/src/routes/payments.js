@@ -5,6 +5,7 @@ const stripe = require("../lib/stripe");
 const requireAuth = require("../middleware/requireAuth");
 const { calcTotals, toCents } = require("../lib/cart");
 const { fulfillOrder } = require("../lib/orders");
+const { payoutOrder } = require("../lib/payouts");
 
 // Step 1 of checkout: the server works out the price from the DATABASE
 // (never trusting a price sent by the browser), creates an Order, and asks
@@ -124,6 +125,7 @@ router.get("/orders/:id", requireAuth, async (req, res) => {
     );
     if (intent.status === "succeeded") {
       await fulfillOrder(order.id);
+      await payoutOrder(order.id); // send each seller their share
       order = await loadOrder();
     }
   }

@@ -51,6 +51,8 @@ model User {
   followBlocksRecv   FollowBlock[]    @relation("FollowBlocked")
   offersAsBuyer      Offer[]          @relation("OfferBuyer")
   offersAsSeller     Offer[]          @relation("OfferSeller")
+  stripeAccountId    String?          @unique // the seller's Stripe Connect (Express) account
+  payoutsEnabled     Boolean          @default(false) // true once Stripe says they can receive money
 }
 
 // one row every time someone posts a listing, used for the daily posting limit.
@@ -231,6 +233,8 @@ model OrderItem {
   sellerId   String
   title      String // copied at purchase time so the receipt never changes
   priceCents Int
+  transferId String? // Stripe transfer that paid the seller (null = not paid out yet)
+  paidOutAt  DateTime?
 }
 
 // ---------- wanted board ("looking for a TI-84") ----------
