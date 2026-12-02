@@ -19,6 +19,7 @@ router.get("/:id", async (req, res) => {
     select: {
       id: true,
       name: true,
+      isAdmin: true,
       createdAt: true,
       campus: { select: { name: true } },
     },
