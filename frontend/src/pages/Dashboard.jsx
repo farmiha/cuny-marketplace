@@ -8,6 +8,7 @@ import { apiFetch } from "../lib/apiClient";
 import { createTempClient } from "../lib/tempSupabase";
 import SellerFeedback from "../components/SellerFeedback";
 import FollowStats from "../components/FollowStats";
+import PayoutSetup from "../components/PayoutSetup";
 
 import LiveMessagesTab from "../components/LiveMessages";
 import MyOrders from "../components/MyOrders";
@@ -434,6 +435,7 @@ function ProfileTab() {
             <MyOrders />
           ) : (
             <>
+              <PayoutSetup />
               <MyListings />
               <SellerFeedback />
             </>

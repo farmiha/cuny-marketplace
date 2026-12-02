@@ -15,6 +15,7 @@ const messageRoutes = require("./routes/messages");
 const dashboardRoutes = require("./routes/dashboard");
 const cartRoutes = require("./routes/cart");
 const paymentRoutes = require("./routes/payments");
+const connectRoutes = require("./routes/connect");
 const stripeWebhook = require("./routes/stripeWebhook");
 const orderRoutes = require("./routes/orders");
 const offerRoutes = require("./routes/offers"); // NEW
@@ -49,6 +50,7 @@ app.use("/messages", messageRoutes);
 app.use("/dashboard", dashboardRoutes);
 app.use("/cart", cartRoutes);
 app.use("/payments", paymentRoutes);
+app.use("/connect", connectRoutes);
 app.use("/orders", orderRoutes);
 app.use("/offers", offerRoutes); // NEW
 app.use("/meetups", meetupRoutes); // NEW

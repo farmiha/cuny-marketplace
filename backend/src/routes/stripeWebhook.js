@@ -1,6 +1,7 @@
 const stripe = require("../lib/stripe");
 const prisma = require("../prismaClient");
 const { fulfillOrder } = require("../lib/orders");
+const { payoutOrder } = require("../lib/payouts");
 
 // Stripe calls this URL by itself when a payment succeeds, even if the buyer
 // closed the tab. It must receive the RAW body (see index.js) so the
@@ -26,6 +27,7 @@ module.exports = async function stripeWebhook(req, res) {
       const order = await prisma.order.findUnique({ where: { id: orderId } });
       if (order && pi.amount === order.totalCents && pi.currency === "usd") {
         await fulfillOrder(orderId);
+        await payoutOrder(orderId); // send each seller their share
       } else {
         console.error(`Webhook: amount mismatch for order ${orderId}, not fulfilling.`);
       }
