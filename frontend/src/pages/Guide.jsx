@@ -174,6 +174,13 @@ export default function Guide() {
         <p style={{ color: "var(--mp-mute)", marginTop: 10, fontSize: 17 }}>
           A quick look at every page and what it does.
         </p>
+          <button
+          className="mp-btn mp-btn-primary"
+          style={{ marginTop: 16 }}
+          onClick={() => window.dispatchEvent(new Event("cm-start-tour"))}
+        >
+          Replay the beginner tour
+        </button>
 
         {/* the four steps */}
         <div className="mp-grid4" style={{ marginTop: 32 }}>

@@ -246,6 +246,7 @@ export default function AuthPages() {
       });
 
       navigate("/");
+      window.dispatchEvent(new Event("cm-start-tour"));
     } catch (err) {
       setError(err.message || "Something went wrong");
     } finally {
