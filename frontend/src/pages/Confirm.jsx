@@ -71,11 +71,21 @@ export default function Confirm() {
               ? "Did you meet the seller and get your item?"
               : "Did you meet the buyer and hand over the item?"}
           </p>
-          <p style={{ opacity: 0.7 }}>
-            Only confirm after the handoff is done. The seller is paid once both sides confirm.
+          <p style={{ opacity: 0.7, marginBottom: 8 }}>
+            Only confirm after the handoff is done. The seller is paid once both
+            sides confirm.
           </p>
-          <button className="cm-modal-btn cm-modal-btn-primary" disabled={busy} onClick={confirm}>
-            {busy ? "Confirming..." : isBuyer ? "Yes, I got my item" : "Yes, I handed it over"}
+          <button
+            className="cm-modal-btn cm-modal-btn-primary"
+            style={{ color: "#fff", marginTop: 24 }}
+            disabled={busy}
+            onClick={confirm}
+          >
+            {busy
+              ? "Confirming..."
+              : isBuyer
+                ? "Yes, I got my item"
+                : "Yes, I handed it over"}
           </button>
           {error && <p style={{ color: "crimson" }}>{error}</p>}
         </>

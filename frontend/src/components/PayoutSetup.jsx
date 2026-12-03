@@ -7,7 +7,10 @@ async function authed(path, options = {}) {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new Error("Please log in first.");
-  return apiFetch(path, { ...options, headers: { Authorization: `Bearer ${token}` } });
+  return apiFetch(path, {
+    ...options,
+    headers: { Authorization: `Bearer ${token}` },
+  });
 }
 
 // "Get paid" card for the Profile page. Stripe hosts the actual form,
@@ -21,7 +24,11 @@ export default function PayoutSetup() {
     try {
       setStatus(await authed("/connect/status"));
     } catch {
-      setStatus({ connected: false, payoutsEnabled: false, detailsSubmitted: false });
+      setStatus({
+        connected: false,
+        payoutsEnabled: false,
+        detailsSubmitted: false,
+      });
     }
   }
 
@@ -61,22 +68,36 @@ export default function PayoutSetup() {
 
       {ready ? (
         <>
-          <p style={{ margin: "0 0 12px" }}>
-            Payouts are set up. When someone buys your item, your money goes to your bank account through Stripe.
+          <p style={{ margin: "0 0 22px" }}>
+            Payouts are set up. When someone buys your item, your money goes to
+            your bank account through Stripe.
           </p>
-          <button className="cm-modal-btn" disabled={busy} onClick={() => go("/connect/dashboard-link")}>
+          <button
+            className="cm-modal-btn"
+            disabled={busy}
+            onClick={() => go("/connect/dashboard-link")}
+          >
             View my payouts
           </button>
         </>
       ) : (
         <>
-          <p style={{ margin: "0 0 12px" }}>
+          <p style={{ margin: "0 0 22px" }}>
             {started
               ? "You started setup but didn't finish. Sales are held safely until you do, then paid out automatically."
               : "Add your bank account through Stripe so you can receive money when your items sell. It takes about two minutes."}
           </p>
-          <button className="cm-modal-btn cm-modal-btn-primary" disabled={busy} onClick={() => go("/connect/onboard")}>
-            {busy ? "Opening Stripe…" : started ? "Continue setup" : "Set up payouts"}
+          <button
+            className="cm-modal-btn cm-modal-btn-primary"
+            style={{ color: "#fff" }}
+            disabled={busy}
+            onClick={() => go("/connect/onboard")}
+          >
+            {busy
+              ? "Opening Stripe…"
+              : started
+                ? "Continue setup"
+                : "Set up payouts"}
           </button>
         </>
       )}
