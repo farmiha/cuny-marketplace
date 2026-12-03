@@ -5,7 +5,8 @@ const { sendEmail } = require("./email");
 const { payoutOrder } = require("./payouts");
 
 const HANDOFF_DAYS = Number(process.env.HANDOFF_DAYS || 7);
-const FRONTEND = process.env.FRONTEND_URL || "https://localhost:5173";
+// address used in the emails' confirm links (your real site once deployed)
+const FRONTEND = process.env.APP_URL || "http://localhost:5173";
 const token = () => crypto.randomBytes(24).toString("hex");
 const money = (c) => `$${(c / 100).toFixed(2)}`;
 
@@ -27,7 +28,10 @@ async function startHandoff(orderId) {
   if (!order || order.status !== "paid" || order.confirmDeadline) return;
 
   const deadline = new Date(Date.now() + HANDOFF_DAYS * 24 * 60 * 60 * 1000);
-  await prisma.order.update({ where: { id: orderId }, data: { confirmDeadline: deadline } });
+  await prisma.order.update({
+    where: { id: orderId },
+    data: { confirmDeadline: deadline },
+  });
   for (const item of order.items) {
     await prisma.orderItem.update({
       where: { id: item.id },
@@ -36,7 +40,10 @@ async function startHandoff(orderId) {
   }
 
   const items = await prisma.orderItem.findMany({ where: { orderId } });
-  const when = deadline.toLocaleDateString("en-US", { month: "long", day: "numeric" });
+  const when = deadline.toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+  });
 
   const buyer = await prisma.user.findUnique({ where: { id: order.buyerId } });
   if (buyer) {
@@ -71,7 +78,8 @@ async function lookupToken(tok) {
   });
   if (!item) return null;
   const role = item.buyerToken === tok ? "buyer" : "seller";
-  const confirmed = role === "buyer" ? item.buyerConfirmedAt : item.sellerConfirmedAt;
+  const confirmed =
+    role === "buyer" ? item.buyerConfirmedAt : item.sellerConfirmedAt;
   return {
     title: item.title,
     role,
@@ -92,7 +100,10 @@ async function confirmToken(tok) {
   const role = item.buyerToken === tok ? "buyer" : "seller";
   const field = role === "buyer" ? "buyerConfirmedAt" : "sellerConfirmedAt";
   if (!item[field]) {
-    await prisma.orderItem.update({ where: { id: item.id }, data: { [field]: new Date() } });
+    await prisma.orderItem.update({
+      where: { id: item.id },
+      data: { [field]: new Date() },
+    });
   }
 
   const fresh = await prisma.orderItem.findUnique({ where: { id: item.id } });
@@ -105,7 +116,8 @@ async function confirmToken(tok) {
 // Refund ONE item to the buyer, put it back on sale, tell both people.
 async function refundItem(item, order) {
   if (item.refundedAt || item.transferId) return;
-  const ratio = order.subtotalCents > 0 ? order.totalCents / order.subtotalCents : 1;
+  const ratio =
+    order.subtotalCents > 0 ? order.totalCents / order.subtotalCents : 1;
   const amount = Math.round(item.priceCents * ratio);
   if (amount > 0 && order.stripePaymentIntentId) {
     await stripe.refunds.create(
@@ -113,7 +125,10 @@ async function refundItem(item, order) {
       { idempotencyKey: `refund-item-${item.id}` },
     );
   }
-  await prisma.orderItem.update({ where: { id: item.id }, data: { refundedAt: new Date() } });
+  await prisma.orderItem.update({
+    where: { id: item.id },
+    data: { refundedAt: new Date() },
+  });
   await prisma.listing.updateMany({
     where: { id: item.listingId, status: "sold" },
     data: { status: "active", soldAt: null },
@@ -163,16 +178,25 @@ async function runHandoffChecks() {
   // 2) 24h reminder to whoever hasn't confirmed yet
   const soon = new Date(now.getTime() + 24 * 60 * 60 * 1000);
   const dueSoon = await prisma.order.findMany({
-    where: { status: "paid", reminderSentAt: null, confirmDeadline: { gt: now, lt: soon } },
+    where: {
+      status: "paid",
+      reminderSentAt: null,
+      confirmDeadline: { gt: now, lt: soon },
+    },
     include: { items: true },
   });
   for (const order of dueSoon) {
-    await prisma.order.update({ where: { id: order.id }, data: { reminderSentAt: now } });
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { reminderSentAt: now },
+    });
     for (const item of order.items) {
       if (item.refundedAt) continue;
       const todo = [];
-      if (!item.buyerConfirmedAt) todo.push({ id: order.buyerId, tok: item.buyerToken });
-      if (!item.sellerConfirmedAt) todo.push({ id: item.sellerId, tok: item.sellerToken });
+      if (!item.buyerConfirmedAt)
+        todo.push({ id: order.buyerId, tok: item.buyerToken });
+      if (!item.sellerConfirmedAt)
+        todo.push({ id: item.sellerId, tok: item.sellerToken });
       for (const t of todo) {
         const u = await prisma.user.findUnique({ where: { id: t.id } });
         if (!u || !t.tok) continue;
@@ -188,9 +212,18 @@ async function runHandoffChecks() {
 }
 
 function startHandoffJob() {
-  const run = () => runHandoffChecks().catch((e) => console.error("Handoff check failed:", e.message));
+  const run = () =>
+    runHandoffChecks().catch((e) =>
+      console.error("Handoff check failed:", e.message),
+    );
   setTimeout(run, 30 * 1000);
   setInterval(run, 60 * 60 * 1000);
 }
 
-module.exports = { startHandoff, confirmToken, lookupToken, runHandoffChecks, startHandoffJob };
+module.exports = {
+  startHandoff,
+  confirmToken,
+  lookupToken,
+  runHandoffChecks,
+  startHandoffJob,
+};
