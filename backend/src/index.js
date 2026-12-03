@@ -16,6 +16,8 @@ const dashboardRoutes = require("./routes/dashboard");
 const cartRoutes = require("./routes/cart");
 const paymentRoutes = require("./routes/payments");
 const stripeWebhook = require("./routes/stripeWebhook");
+const offerRoutes = require("./routes/offers");
+const meetupRoutes = require("./routes/meetups");
 const connectRoutes = require("./routes/connect");
 const handoffRoutes = require("./routes/handoff");
 const { startHandoffJob } = require("./lib/handoff");
@@ -50,6 +52,8 @@ app.use("/messages", messageRoutes);
 app.use("/dashboard", dashboardRoutes);
 app.use("/cart", cartRoutes);
 app.use("/payments", paymentRoutes);
+app.use("/offers", offerRoutes);
+app.use("/meetups", meetupRoutes);
 app.use("/connect", connectRoutes);
 app.use("/handoff", handoffRoutes);
 app.use("/orders", orderRoutes);
@@ -65,6 +69,7 @@ app.use("/admin", adminRoutes);
 
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: "*" } });
+app.set("io", io); // offers + meetups routes use this to push live chat messages
 registerChatSockets(io);
 
 const PORT = process.env.PORT || 3000;
