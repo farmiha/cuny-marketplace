@@ -13,7 +13,6 @@ import PayoutSetup from "../components/PayoutSetup";
 import LiveMessagesTab from "../components/LiveMessages";
 import MyOrders from "../components/MyOrders";
 import MyListings from "../components/MyListings";
-import AdminSection from "../components/AdminSection";
 
 const THREADS = {
   maya: {
@@ -379,37 +378,7 @@ function ProfileTab() {
       </div>
       <div className="profile-shell">
         <div className="profile-card">
-          <div
-            style={{
-              position: "relative",
-              width: "fit-content",
-              margin: "0 auto",
-            }}
-          >
-            <div className="profile-avatar">{displayName[0]}</div>
-            {profile.isAdmin && (
-              <span
-                style={{
-                  position: "absolute",
-                  top: -8,
-                  left: "50%",
-                  transform: "translateX(-50%)",
-                  padding: "2px 12px",
-                  borderRadius: 999,
-                  background: "#fff",
-                  color: "#1f3a6e",
-                  border: "2px solid #1f3a6e",
-                  fontSize: 11,
-                  fontWeight: 800,
-                  letterSpacing: ".08em",
-                  textTransform: "uppercase",
-                  lineHeight: 1.4,
-                }}
-              >
-                Admin
-              </span>
-            )}
-          </div>
+          <div className="profile-avatar">{displayName[0]}</div>
           <p className="profile-name">{displayName}</p>
           <p className="profile-email">{profile.email}</p>
           <p className="profile-sub">{details}</p>
@@ -440,8 +409,6 @@ function ProfileTab() {
               <SellerFeedback />
             </>
           )}
-
-          <AdminSection />
 
           <div className="profile-section">
             <h3>Home campus</h3>
@@ -534,6 +501,10 @@ export function ProfilePage() {
 // old links to /dashboard?tab=... still work, they just redirect
 export default function Dashboard() {
   const [searchParams] = useSearchParams();
-  const to = searchParams.get("tab") === "profile" ? "/profile" : "/messages";
-  return <Navigate to={to} replace />;
+  // keep listingId / receiverId so "Message seller" opens that exact chat
+  const rest = new URLSearchParams(searchParams);
+  rest.delete("tab");
+  const query = rest.toString();
+  const page = searchParams.get("tab") === "profile" ? "/profile" : "/messages";
+  return <Navigate to={query ? `${page}?${query}` : page} replace />;
 }

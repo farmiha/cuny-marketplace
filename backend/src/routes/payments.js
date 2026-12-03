@@ -5,7 +5,7 @@ const stripe = require("../lib/stripe");
 const requireAuth = require("../middleware/requireAuth");
 const { calcTotals, toCents } = require("../lib/cart");
 const { fulfillOrder } = require("../lib/orders");
-const { payoutOrder } = require("../lib/payouts");
+const { startHandoff } = require("../lib/handoff");
 
 // Step 1 of checkout: the server works out the price from the DATABASE
 // (never trusting a price sent by the browser), creates an Order, and asks
@@ -43,7 +43,9 @@ router.post("/create-intent", requireAuth, async (req, res) => {
   }
   if (totals.totalCents < 50) {
     // Stripe can't charge less than 50 cents
-    return res.status(400).json({ message: "Orders must total at least $0.50." });
+    return res
+      .status(400)
+      .json({ message: "Orders must total at least $0.50." });
   }
 
   // cancel any older unpaid attempts so they don't pile up
@@ -125,7 +127,7 @@ router.get("/orders/:id", requireAuth, async (req, res) => {
     );
     if (intent.status === "succeeded") {
       await fulfillOrder(order.id);
-      await payoutOrder(order.id); // send each seller their share
+      await startHandoff(order.id); // hold the money, email both sides to confirm
       order = await loadOrder();
     }
   }

@@ -217,6 +217,8 @@ model Order {
   status                String      @default("pending") // pending | paid | canceled
   stripePaymentIntentId String?     @unique
   createdAt             DateTime    @default(now())
+  confirmDeadline DateTime? // both sides must confirm the handoff before this, or the buyer is refunded
+  reminderSentAt  DateTime?
   paidAt                DateTime?
   offerId               Int? // set when the buyer paid an accepted offer price
   items                 OrderItem[]
@@ -235,6 +237,11 @@ model OrderItem {
   priceCents Int
   transferId String? // Stripe transfer that paid the seller (null = not paid out yet)
   paidOutAt  DateTime?
+  buyerToken         String?   @unique // secret in the buyer's confirm link
+  sellerToken        String?   @unique // secret in the seller's confirm link
+  buyerConfirmedAt   DateTime?
+  sellerConfirmedAt  DateTime?
+  refundedAt         DateTime?
 }
 
 // ---------- wanted board ("looking for a TI-84") ----------

@@ -17,7 +17,14 @@ async function payoutOrder(orderId) {
   });
   if (!order || order.status !== "paid" || !order.stripePaymentIntentId) return;
 
-  const unpaid = order.items.filter((i) => !i.transferId);
+  // only items BOTH the buyer and the seller confirmed get paid out
+  const unpaid = order.items.filter(
+    (i) =>
+      !i.transferId &&
+      !i.refundedAt &&
+      i.buyerConfirmedAt &&
+      i.sellerConfirmedAt,
+  );
   if (unpaid.length === 0) return;
 
   // group the unpaid items by seller
@@ -28,10 +35,14 @@ async function payoutOrder(orderId) {
 
   // the charge the transfers are paid from
   const pi = await stripe.paymentIntents.retrieve(order.stripePaymentIntentId);
-  const chargeId = typeof pi.latest_charge === "string" ? pi.latest_charge : pi.latest_charge?.id;
+  const chargeId =
+    typeof pi.latest_charge === "string"
+      ? pi.latest_charge
+      : pi.latest_charge?.id;
 
   // if a promo code lowered the total, every seller's share shrinks by the same ratio
-  const ratio = order.subtotalCents > 0 ? order.totalCents / order.subtotalCents : 1;
+  const ratio =
+    order.subtotalCents > 0 ? order.totalCents / order.subtotalCents : 1;
 
   for (const [sellerId, items] of Object.entries(bySeller)) {
     const seller = await prisma.user.findUnique({
@@ -63,7 +74,10 @@ async function payoutOrder(orderId) {
       });
     } catch (err) {
       // one seller failing must not stop the others; it is retried next time
-      console.error(`Payout failed for order ${order.id}, seller ${sellerId}:`, err.message);
+      console.error(
+        `Payout failed for order ${order.id}, seller ${sellerId}:`,
+        err.message,
+      );
     }
   }
 }
@@ -71,7 +85,14 @@ async function payoutOrder(orderId) {
 // Called when a seller finishes setup: pay out everything that was waiting.
 async function releasePendingPayouts(sellerId) {
   const waiting = await prisma.orderItem.findMany({
-    where: { sellerId, transferId: null, order: { status: "paid" } },
+    where: {
+      sellerId,
+      transferId: null,
+      refundedAt: null,
+      buyerConfirmedAt: { not: null },
+      sellerConfirmedAt: { not: null },
+      order: { status: "paid" },
+    },
     select: { orderId: true },
     distinct: ["orderId"],
   });

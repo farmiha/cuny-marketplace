@@ -15,11 +15,11 @@ const messageRoutes = require("./routes/messages");
 const dashboardRoutes = require("./routes/dashboard");
 const cartRoutes = require("./routes/cart");
 const paymentRoutes = require("./routes/payments");
-const connectRoutes = require("./routes/connect");
 const stripeWebhook = require("./routes/stripeWebhook");
+const connectRoutes = require("./routes/connect");
+const handoffRoutes = require("./routes/handoff");
+const { startHandoffJob } = require("./lib/handoff");
 const orderRoutes = require("./routes/orders");
-const offerRoutes = require("./routes/offers"); // NEW
-const meetupRoutes = require("./routes/meetups"); // NEW
 const sellerRoutes = require("./routes/sellers");
 const savesRoutes = require("./routes/saves");
 const followRoutes = require("./routes/follows");
@@ -51,9 +51,8 @@ app.use("/dashboard", dashboardRoutes);
 app.use("/cart", cartRoutes);
 app.use("/payments", paymentRoutes);
 app.use("/connect", connectRoutes);
+app.use("/handoff", handoffRoutes);
 app.use("/orders", orderRoutes);
-app.use("/offers", offerRoutes); // NEW
-app.use("/meetups", meetupRoutes); // NEW
 app.use("/ratings", ratingRoutes);
 app.use("/reports", reportRoutes);
 app.use("/reports", disputeRoutes); // NEW
@@ -67,10 +66,10 @@ app.use("/admin", adminRoutes);
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: "*" } });
 registerChatSockets(io);
-app.set("io", io); // lets the offer routes push messages live
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
   console.log(`Backend running on port ${PORT}`);
   startCleanupJob();
+  startHandoffJob(); // refunds + reminders for unconfirmed handoffs
 });
