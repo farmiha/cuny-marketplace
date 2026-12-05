@@ -397,7 +397,7 @@ export default function AuthPages() {
                   <label style={labelStyle}>CUNY Email</label>
                   <input className="mp-input" type="email" placeholder={emailPlaceholder} value={email} onChange={(e) => setEmail(e.target.value)} required />
                 </div>
-                <Err />
+                {Err()}
                 <button type="submit" className="mp-btn mp-btn-primary mp-btn-lg" style={{ width: "100%" }} disabled={loading}>
                   {loading ? "Sending..." : "Send verification code"}
                 </button>
@@ -413,8 +413,8 @@ export default function AuthPages() {
             {view === "login" && step === "code" && (
               <form style={{ display: "flex", flexDirection: "column", gap: 16 }} onSubmit={handleLoginVerify}>
                 {heading("Check your CUNY email", `We sent a code to ${email}.`)}
-                <CodeField />
-                <Err />
+                {CodeField()}
+                {Err()}
                 <button type="submit" className="mp-btn mp-btn-primary mp-btn-lg" style={{ width: "100%" }} disabled={loading}>
                   {loading ? "Verifying..." : "Log In"}
                 </button>
@@ -430,7 +430,7 @@ export default function AuthPages() {
                   <label style={labelStyle}>Backup email</label>
                   <input className="mp-input" type="email" placeholder="you@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
                 </div>
-                <Err />
+                {Err()}
                 <button type="submit" className="mp-btn mp-btn-primary mp-btn-lg" style={{ width: "100%" }} disabled={loading}>
                   {loading ? "Sending..." : "Send verification code"}
                 </button>
@@ -442,8 +442,8 @@ export default function AuthPages() {
             {view === "recover" && step === "code" && (
               <form style={{ display: "flex", flexDirection: "column", gap: 16 }} onSubmit={handleRecoverVerify}>
                 {heading("Check your backup email", `We sent a code to ${email}.`)}
-                <CodeField />
-                <Err />
+                {CodeField()}
+                {Err()}
                 <button type="submit" className="mp-btn mp-btn-primary mp-btn-lg" style={{ width: "100%" }} disabled={loading}>
                   {loading ? "Verifying..." : "Verify & log in"}
                 </button>
@@ -491,7 +491,7 @@ export default function AuthPages() {
                   <label style={labelStyle}>School email</label>
                   <input className="mp-input" type="email" placeholder={signupPlaceholder} value={email} onChange={(e) => setEmail(e.target.value)} required />
                 </div>
-                <Err />
+                {Err()}
                 <button type="submit" className="mp-btn mp-btn-primary mp-btn-lg" style={{ width: "100%" }} disabled={loading}>
                   {loading ? "Sending..." : "Send verification code"}
                 </button>
@@ -507,8 +507,8 @@ export default function AuthPages() {
             {view === "signup" && step === "code" && (
               <form style={{ display: "flex", flexDirection: "column", gap: 16 }} onSubmit={handleSignupVerify}>
                 {heading("Check your CUNY email", `We sent a code to ${email}.`)}
-                <CodeField />
-                <Err />
+                {CodeField()}
+                {Err()}
                 <button type="submit" className="mp-btn mp-btn-primary mp-btn-lg" style={{ width: "100%" }} disabled={loading}>
                   {loading ? "Creating account..." : "Verify & create account"}
                 </button>
