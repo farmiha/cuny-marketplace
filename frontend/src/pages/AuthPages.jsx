@@ -29,6 +29,21 @@ const EMAIL_DOMAINS = {
 
 const YEARS = ["Freshman", "Sophomore", "Junior", "Senior", "Graduate"];
 
+// graduation choices: Winter/Spring/Summer/Fall for every year 2000 to 2090.
+// the saved value stays in YYYY-MM form, same as the old month picker.
+const SEASONS = [
+  { name: "Winter", month: "01" },
+  { name: "Spring", month: "05" },
+  { name: "Summer", month: "08" },
+  { name: "Fall", month: "12" },
+];
+const GRAD_OPTIONS = [];
+for (let y = 2000; y <= 2090; y++) {
+  for (const s of SEASONS) {
+    GRAD_OPTIONS.push({ value: `${y}-${s.month}`, label: `${s.name} ${y}` });
+  }
+}
+
 export default function AuthPages() {
   const navigate = useNavigate();
 
@@ -464,7 +479,12 @@ export default function AuthPages() {
                   </div>
                   <div style={fieldStyle}>
                     <label style={labelStyle}>When are you graduating?</label>
-                    <input className="mp-input" type="month" value={expectedGraduation} onChange={(e) => setExpectedGraduation(e.target.value)} required />
+                    <select className="mp-input" value={expectedGraduation} onChange={(e) => setExpectedGraduation(e.target.value)} required>
+                      <option value="">Select...</option>
+                      {GRAD_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </select>
                   </div>
                 </div>
                 <div style={fieldStyle}>
