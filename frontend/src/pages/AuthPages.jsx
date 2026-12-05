@@ -29,7 +29,8 @@ const EMAIL_DOMAINS = {
 
 const YEARS = ["Freshman", "Sophomore", "Junior", "Senior", "Graduate"];
 
-// graduation choices: Winter/Spring/Summer/Fall for every year 2000 to 2090.
+// graduation choices: Winter/Spring/Summer/Fall for every year 2020 to 2050.
+// anything outside that range uses the "Other date" calendar option.
 // the saved value stays in YYYY-MM form, same as the old month picker.
 const SEASONS = [
   { name: "Winter", month: "01" },
@@ -38,7 +39,7 @@ const SEASONS = [
   { name: "Fall", month: "12" },
 ];
 const GRAD_OPTIONS = [];
-for (let y = 2000; y <= 2090; y++) {
+for (let y = 2020; y <= 2050; y++) {
   for (const s of SEASONS) {
     GRAD_OPTIONS.push({ value: `${y}-${s.month}`, label: `${s.name} ${y}` });
   }
@@ -63,6 +64,7 @@ export default function AuthPages() {
   const [campusId, setCampusId] = useState("");
   const [year, setYear] = useState("");
   const [expectedGraduation, setExpectedGraduation] = useState("");
+  const [gradOther, setGradOther] = useState(false); // true = picking a date from the calendar
 
   // signup placeholder follows the campus picked in the dropdown
   const pickedCampus = campuses.find((c) => String(c.id) === String(campusId));
@@ -479,12 +481,35 @@ export default function AuthPages() {
                   </div>
                   <div style={fieldStyle}>
                     <label style={labelStyle}>When are you graduating?</label>
-                    <select className="mp-input" value={expectedGraduation} onChange={(e) => setExpectedGraduation(e.target.value)} required>
+                    <select
+                      className="mp-input"
+                      value={gradOther ? "other" : expectedGraduation}
+                      onChange={(e) => {
+                        if (e.target.value === "other") {
+                          setGradOther(true);
+                          setExpectedGraduation("");
+                        } else {
+                          setGradOther(false);
+                          setExpectedGraduation(e.target.value);
+                        }
+                      }}
+                      required
+                    >
                       <option value="">Select...</option>
                       {GRAD_OPTIONS.map((o) => (
                         <option key={o.value} value={o.value}>{o.label}</option>
                       ))}
+                      <option value="other">Other date (pick from calendar)</option>
                     </select>
+                    {gradOther && (
+                      <input
+                        className="mp-input"
+                        type="month"
+                        value={expectedGraduation}
+                        onChange={(e) => setExpectedGraduation(e.target.value)}
+                        required
+                      />
+                    )}
                   </div>
                 </div>
                 <div style={fieldStyle}>
