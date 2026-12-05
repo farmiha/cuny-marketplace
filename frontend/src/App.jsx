@@ -6,6 +6,7 @@ import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import OutcomeNotice from "./components/OutcomeNotice";
 import IntroCurtain from "./components/IntroCurtain";
+import OnboardingTour from "./components/OnboardingTour";
 import Home from "./pages/Home";
 import Browse from "./pages/Browse";
 import ListingDetail from "./pages/ListingDetail";
@@ -40,6 +41,7 @@ function AppShell() {
       <IntroCurtain />
       <Navbar />
       <OutcomeNotice />
+      <OnboardingTour />
       <main className="mp-main" style={{ flex: 1 }}>
         {/* the guide has its own full-width background, so it skips the .wrap */}
         {isGuide ? (
