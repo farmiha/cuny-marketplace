@@ -6,7 +6,10 @@ import { supabase } from './supabaseClient'
 // User:     id, campusId, createdAt
 // Listing:  id, title, campusId, categoryId, createdAt, status
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
+const API_URL =
+  import.meta.env.VITE_API_URL ??
+  import.meta.env.VITE_API_BASE_URL ??
+  'http://localhost:3000'
 
 function queryError(table, error) {
   const code = error.code ? ` [${error.code}]` : ''
