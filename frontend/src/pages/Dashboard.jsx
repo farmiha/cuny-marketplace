@@ -14,29 +14,6 @@ import LiveMessagesTab from "../components/LiveMessages";
 import MyOrders from "../components/MyOrders";
 import MyListings from "../components/MyListings";
 
-const THREADS = {
-  maya: {
-    name: "Maya K.",
-    subject: "Re: Calculus: Early Transcendentals, 9th Ed",
-    preview: "Sure, does 3pm at the library work?",
-    bubbles: [
-      { who: "them", text: "Hey! Is the calc textbook still available?" },
-      { who: "me", text: "Yep, still have it! Want to meet at the library?" },
-      { who: "them", text: "Sure, does 3pm at the library work?" },
-    ],
-  },
-  dev: {
-    name: "Dev P.",
-    subject: "Re: IKEA MICKE desk, white",
-    preview: "Cool, I'll bring cash.",
-    bubbles: [
-      { who: "them", text: "Is the desk still up for grabs?" },
-      { who: "me", text: "Yup! $60, pickup near the quad." },
-      { who: "them", text: "Cool, I'll bring cash." },
-    ],
-  },
-};
-
 // turns "sanila.chowdhury27@stu-mail..." into "Sanila Chowdhury"
 function nameFromEmail(email) {
   return email
@@ -54,56 +31,6 @@ function formatGraduation(value) {
   const [year, month] = value.split("-");
   const date = new Date(Number(year), Number(month) - 1);
   return date.toLocaleString("en-US", { month: "long", year: "numeric" });
-}
-
-function MessagesTab() {
-  const [activeThread, setActiveThread] = useState("maya");
-  const thread = THREADS[activeThread];
-
-  return (
-    <>
-      <div className="section-head" style={{ marginBottom: 20 }}>
-        <div>
-          <h2>Messages</h2>
-        </div>
-      </div>
-      <div className="msg-shell">
-        <div className="msg-list">
-          {Object.entries(THREADS).map(([key, t]) => (
-            <div
-              key={key}
-              className={"msg-item" + (key === activeThread ? " active" : "")}
-              onClick={() => setActiveThread(key)}
-            >
-              <p className="msg-name">{t.name}</p>
-              <p className="msg-subject">{t.subject.replace(/^Re: /, "")}</p>
-              <p className="msg-preview">{t.preview}</p>
-            </div>
-          ))}
-        </div>
-        <div className="msg-thread">
-          <div className="msg-thread-head">
-            <p className="msg-name">{thread.name}</p>
-            <p className="msg-subject">{thread.subject}</p>
-          </div>
-          <div className="msg-bubbles">
-            {thread.bubbles.map((b, i) => (
-              <div
-                key={i}
-                className={"bubble " + (b.who === "me" ? "me" : "them")}
-              >
-                {b.text}
-              </div>
-            ))}
-          </div>
-          <div className="msg-input">
-            <input type="text" placeholder="Write a message..." />
-            <button className="cta-primary-solid">Send</button>
-          </div>
-        </div>
-      </div>
-    </>
-  );
 }
 
 // turns "janedoe@gmail.com" into "ja*****@gmail.com"
@@ -483,9 +410,72 @@ function ProfileTab() {
 
 // Messages and Profile are now two separate pages (/messages and /profile)
 export function MessagesPage() {
+  const navigate = useNavigate();
+  const [signedIn, setSignedIn] = useState(null); // null = still checking
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSignedIn(!!data.session));
+  }, []);
+
+  if (signedIn === null) return <div className="page" id="page-messages" />;
+
+  if (!signedIn) {
+    return (
+      <div className="page" id="page-messages">
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.55)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000,
+            padding: 16,
+          }}
+        >
+          <div
+            className="mp-card"
+            style={{
+              padding: 28,
+              maxWidth: 400,
+              width: "100%",
+              textAlign: "center",
+            }}
+          >
+            <h3 style={{ margin: "0 0 18px" }}>
+              You must be signed in to see your messages
+            </h3>
+            <button
+              className="mp-btn mp-btn-primary"
+              style={{ width: "100%", color: "#fff" }}
+              onClick={() => navigate("/login")}
+            >
+              Log in
+            </button>
+            <button
+              className="mp-btn mp-btn-ghost"
+              style={{ width: "100%", marginTop: 10 }}
+              onClick={() => navigate("/")}
+            >
+              Back to home
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="page" id="page-messages">
-      <LiveMessagesTab fallback={<MessagesTab />} />
+      <LiveMessagesTab
+        fallback={
+          <p style={{ color: "var(--mp-mute)", padding: "24px 0" }}>
+            No messages yet. Open a listing and press Message seller to start a
+            chat.
+          </p>
+        }
+      />
     </div>
   );
 }
