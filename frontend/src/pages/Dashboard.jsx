@@ -212,7 +212,10 @@ function BackupEmailSection({ saved, onSaved }) {
 function ProfileTab() {
   const navigate = useNavigate();
   const { campus, setCampus } = useCampusTheme();
-  const [role, setRole] = useState("buyer");
+  const [searchParams] = useSearchParams();
+  const [role, setRole] = useState(
+    searchParams.get("role") === "seller" ? "seller" : "buyer",
+  );
   const [shopAll, setShopAll] = useShopAll();
 
   // the logged in user's real profile
@@ -305,7 +308,37 @@ function ProfileTab() {
       </div>
       <div className="profile-shell">
         <div className="profile-card">
-          <div className="profile-avatar">{displayName[0]}</div>
+          <div
+            className="profile-avatar"
+            style={{
+              position: "relative",
+              ...(profile.isAdmin ? { marginBottom: 20 } : {}),
+            }}
+          >
+            {displayName[0]}
+            {profile.isAdmin && (
+              <span
+                style={{
+                  position: "absolute",
+                  left: "50%",
+                  bottom: -11,
+                  transform: "translateX(-50%)",
+                  padding: "2px 14px",
+                  border: "2px solid var(--mp-ink, #243a73)",
+                  borderRadius: 999,
+                  background: "var(--mp-bg, #faf6ee)",
+                  color: "var(--mp-ink, #243a73)",
+                  fontSize: 12,
+                  fontWeight: 800,
+                  letterSpacing: "0.08em",
+                  textTransform: "uppercase",
+                  lineHeight: 1.2,
+                }}
+              >
+                Admin
+              </span>
+            )}
+          </div>
           <p className="profile-name">{displayName}</p>
           <p className="profile-email">{profile.email}</p>
           <p className="profile-sub">{details}</p>

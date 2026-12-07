@@ -11,13 +11,14 @@ import { useCampusTheme } from "../hooks/useCampusTheme";
 import { useShopAll } from "../hooks/useShopAll";
 import { useRecommendations } from "../hooks/useRecommendations";
 import { recommendOrder, syncInterest } from "../lib/recommendationEngine";
-import { useAdminMode } from "../hooks/useAdminMode";
+
+// Later: replace with a moderator check so only the 5 creators see the panel.
+const SHOW_ALGORITHM_PANEL = true;
 
 // how many cards show at first, and how many more load each time you scroll
 const PAGE_SIZE = 8;
 
 export default function Browse() {
-  const { adminView } = useAdminMode();
   const [listings, setListings] = useState([]);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All categories");
@@ -33,6 +34,8 @@ export default function Browse() {
   // is someone logged in? (used for the "Post a Listing" button)
   const [loggedIn, setLoggedIn] = useState(false);
   const [showSignIn, setShowSignIn] = useState(false);
+  // only admins see the algorithm demo panel
+  const [isAdmin, setIsAdmin] = useState(false);
 
   // the campus picked in the navbar, and the "Shop other CUNY campuses" switch on Profile
   const { campus, theme } = useCampusTheme();
@@ -59,10 +62,20 @@ export default function Browse() {
   const { cart, loading: cartLoading } = useCart();
   const reco = useRecommendations(listings);
 
+  // regular users never see the demo panel, so apply their recommendations automatically
+  useEffect(() => {
+    if (!isAdmin && reco.pending) reco.update();
+  }, [isAdmin, reco.pending]);
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setLoggedIn(!!data.session);
       if (!data.session) return;
+      apiFetch("/auth/me", {
+        headers: { Authorization: `Bearer ${data.session.access_token}` },
+      })
+        .then((me) => setIsAdmin(!!me?.isAdmin))
+        .catch(() => setIsAdmin(false));
       apiFetch("/follows/me/lists", {
         headers: { Authorization: `Bearer ${data.session.access_token}` },
       })
@@ -223,7 +236,7 @@ export default function Browse() {
           </Link>
         </div>
 
-        {adminView && (
+        {SHOW_ALGORITHM_PANEL && isAdmin && (
           <div style={{ marginBottom: 20 }}>
             <RecommendationPanel
               activity={reco.activity}

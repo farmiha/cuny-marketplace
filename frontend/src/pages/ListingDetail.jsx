@@ -362,7 +362,14 @@ export default function ListingDetail() {
                   alignItems: "center",
                 }}
               >
-                <Link className="mp-chip" to={`/seller/${listing.sellerId}`}>
+                <Link
+                  className="mp-chip"
+                  to={
+                    isMine
+                      ? "/profile?role=seller"
+                      : `/seller/${listing.sellerId}`
+                  }
+                >
                   View profile
                 </Link>
                 {/* buyers can report a listing (the button hides itself on your own listing) */}
