@@ -344,6 +344,96 @@ router.post("/", async (req, res) => {
   res.status(201).json(listing);
 });
 
+// this edits a listing, only if it's yours and still for sale
+router.put("/:id", async (req, res) => {
+  const token = req.headers.authorization?.replace("Bearer ", "");
+  if (!token) {
+    return res.status(401).json({ message: "Not logged in" });
+  }
+
+  // check if this is a real logged in user
+  const { data, error } = await supabase.auth.getUser(token);
+  if (error || !data.user) {
+    return res.status(401).json({ message: "Invalid session" });
+  }
+
+  // check if the listing exists
+  const listing = await prisma.listing.findUnique({
+    where: { id: Number(req.params.id) },
+  });
+  if (!listing) return res.status(404).json({ message: "Not found" });
+
+  // check if the logged in user owns this listing
+  if (listing.sellerId !== data.user.id) {
+    return res
+      .status(403)
+      .json({ message: "You can only edit your own listings" });
+  }
+
+  // a sold or removed listing can't be changed
+  if (listing.status !== "active") {
+    return res
+      .status(400)
+      .json({ message: "Only listings that are still for sale can be edited" });
+  }
+
+  const {
+    title,
+    price,
+    categoryName,
+    description,
+    condition,
+    imageUrl,
+    location,
+  } = req.body;
+
+  // only the fields that were sent get changed
+  const changes = {};
+
+  if (title !== undefined) {
+    if (!String(title).trim()) {
+      return res.status(400).json({ message: "title can't be empty" });
+    }
+    changes.title = String(title).trim();
+  }
+
+  if (price !== undefined) {
+    const priceNumber = Number(price);
+    if (!Number.isInteger(priceNumber) || priceNumber <= 0) {
+      return res
+        .status(400)
+        .json({ message: "price has to be a whole number above 0" });
+    }
+    changes.price = priceNumber;
+  }
+
+  if (categoryName !== undefined) {
+    const category = await prisma.category.findUnique({
+      where: { name: categoryName },
+    });
+    if (!category) {
+      return res.status(404).json({ message: "Category not found" });
+    }
+    changes.categoryId = category.id;
+  }
+
+  // an empty value clears these fields
+  if (description !== undefined) changes.description = description || null;
+  if (condition !== undefined) changes.condition = condition || null;
+  if (location !== undefined) changes.location = location || null;
+  if (imageUrl !== undefined) changes.imageUrl = imageUrl || null;
+
+  if (Object.keys(changes).length === 0) {
+    return res.status(400).json({ message: "Nothing to change" });
+  }
+
+  const updated = await prisma.listing.update({
+    where: { id: listing.id },
+    data: changes,
+  });
+  res.json(updated);
+});
+
 // this deletes a listing, only if it's yours
 router.delete("/:id", async (req, res) => {
   const token = req.headers.authorization?.replace("Bearer ", "");

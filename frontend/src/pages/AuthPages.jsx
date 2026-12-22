@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 import { apiFetch } from "../lib/apiClient";
@@ -29,8 +29,7 @@ const EMAIL_DOMAINS = {
 
 const YEARS = ["Freshman", "Sophomore", "Junior", "Senior", "Graduate"];
 
-// graduation choices: Winter/Spring/Summer/Fall for every year 2020 to 2050.
-// anything outside that range uses the "Other date" calendar option.
+// graduation choices: Winter/Spring/Summer/Fall from this year up to 8 years from now.
 // the saved value stays in YYYY-MM form, same as the old month picker.
 const SEASONS = [
   { name: "Winter", month: "01" },
@@ -39,7 +38,8 @@ const SEASONS = [
   { name: "Fall", month: "12" },
 ];
 const GRAD_OPTIONS = [];
-for (let y = 2020; y <= 2050; y++) {
+const THIS_YEAR = new Date().getFullYear();
+for (let y = THIS_YEAR; y <= THIS_YEAR + 8; y++) {
   for (const s of SEASONS) {
     GRAD_OPTIONS.push({ value: `${y}-${s.month}`, label: `${s.name} ${y}` });
   }
@@ -64,7 +64,41 @@ export default function AuthPages() {
   const [campusId, setCampusId] = useState("");
   const [year, setYear] = useState("");
   const [expectedGraduation, setExpectedGraduation] = useState("");
-  const [gradOther, setGradOther] = useState(false); // true = picking a date from the calendar
+
+  // when a campus is picked, the email box fills in that campus's ending
+  // (like @stu-mail.hunter.cuny.edu) so the student only types their name before it
+  const signupEmailRef = useRef(null);
+  function handleCampusChange(value) {
+    setCampusId(value);
+    const picked = campuses.find((c) => String(c.id) === String(value));
+    if (!picked?.emailDomain) return;
+    const typedName = email.split("@")[0];
+    setEmail(`${typedName}@${picked.emailDomain}`);
+    // put the cursor in front of the ending, ready to type the name
+    setTimeout(() => {
+      const box = signupEmailRef.current;
+      if (box && typedName === "") box.focus();
+      box?.setSelectionRange?.(typedName.length, typedName.length);
+    }, 0);
+  }
+
+  // log in: fill in the ending of the campus picked in the top bar (not for "All CUNY")
+  const loginEmailRef = useRef(null);
+  useEffect(() => {
+    const domain = EMAIL_DOMAINS[campus];
+    if (!domain || view !== "login" || step !== "form") return;
+    setEmail((prev) => {
+      const [typedName, ending] = prev.split("@");
+      // leave it alone if they typed some other ending themselves
+      if (
+        ending !== undefined &&
+        !Object.values(EMAIL_DOMAINS).includes(ending)
+      ) {
+        return prev;
+      }
+      return `${typedName}@${domain}`;
+    });
+  }, [campus, view, step]);
 
   // signup placeholder follows the campus picked in the dropdown
   const pickedCampus = campuses.find((c) => String(c.id) === String(campusId));
@@ -108,7 +142,9 @@ export default function AuthPages() {
       });
       if (otpError) {
         if (otpError.message?.toLowerCase().includes("not allowed")) {
-          setNoAccountMsg("No account found for this email. Please sign up first.");
+          setNoAccountMsg(
+            "No account found for this email. Please sign up first.",
+          );
           return;
         }
         throw otpError;
@@ -274,7 +310,9 @@ export default function AuthPages() {
   // ----- small pieces used by every form -----
   const Err = () =>
     error ? (
-      <p style={{ color: "var(--mp-bad)", fontSize: 14, fontWeight: 600 }}>{error}</p>
+      <p style={{ color: "var(--mp-bad)", fontSize: 14, fontWeight: 600 }}>
+        {error}
+      </p>
     ) : null;
 
   const CodeField = () => (
@@ -292,6 +330,16 @@ export default function AuthPages() {
     </div>
   );
 
+  // footnote shown on the first login and sign up screens
+  const MailboxNote = () => (
+    <p style={{ color: "var(--mp-mute)", fontSize: 13, lineHeight: 1.5 }}>
+      <strong>DISCLAIMER:</strong> Your @login.cuny.edu and @stu-mail addresses
+      share the same mailbox, so your code will arrive there. Outlook filters
+      your inbox into Focused and Other, so if you don't see the code, check the
+      Other tab.
+    </p>
+  );
+
   const link = (fn, text) => (
     <a
       onClick={fn}
@@ -303,7 +351,9 @@ export default function AuthPages() {
 
   const heading = (title, sub) => (
     <div>
-      <h1 style={{ fontSize: 36, fontWeight: 800, letterSpacing: "-.03em" }}>{title}</h1>
+      <h1 style={{ fontSize: 36, fontWeight: 800, letterSpacing: "-.03em" }}>
+        {title}
+      </h1>
       <p style={{ color: "var(--mp-mute)", marginTop: 4 }}>{sub}</p>
     </div>
   );
@@ -314,9 +364,23 @@ export default function AuthPages() {
   // text on the photo side changes with the view
   const side =
     view === "signup"
-      ? { a: "Join your ", b: "CUNY", c: " marketplace", p: "Sell what you do not need and find what you do, right on your campus." }
-      : { a: "Buy & sell within your ", b: "CUNY", c: " community", p: "Textbooks, dorm gear, tickets, tutoring. Just classmates, no strangers." };
-  const bullets = ["Verified with your CUNY email", "Free to list, always", "Meet safely on campus"];
+      ? {
+          a: "Join your ",
+          b: "CUNY",
+          c: " marketplace",
+          p: "Sell what you do not need and find what you do, right on your campus.",
+        }
+      : {
+          a: "Buy & sell within your ",
+          b: "CUNY",
+          c: " community",
+          p: "Textbooks, dorm gear, tickets, tutoring. Just classmates, no strangers.",
+        };
+  const bullets = [
+    "Verified with your CUNY email",
+    "Free to list, always",
+    "Meet safely on campus",
+  ];
 
   return (
     <div className="mp-root" id="page-auth">
@@ -324,12 +388,26 @@ export default function AuthPages() {
         {noAccountMsg && (
           <div
             onClick={() => setNoAccountMsg("")}
-            style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: 16 }}
+            style={{
+              position: "fixed",
+              inset: 0,
+              background: "rgba(0,0,0,0.55)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 1000,
+              padding: 16,
+            }}
           >
             <div
               className="mp-card"
               onClick={(e) => e.stopPropagation()}
-              style={{ padding: 28, maxWidth: 400, width: "100%", textAlign: "center" }}
+              style={{
+                padding: 28,
+                maxWidth: 400,
+                width: "100%",
+                textAlign: "center",
+              }}
             >
               <h3 style={{ margin: "0 0 18px" }}>{noAccountMsg}</h3>
               <button
@@ -357,7 +435,18 @@ export default function AuthPages() {
         <div className="mp-card mp-auth-card">
           {/* left: campus photo */}
           <div className="mp-hero mp-auth-side">
-            <span style={{ alignSelf: "flex-start", padding: "5px 12px", borderRadius: 999, background: "rgba(255,255,255,.16)", fontSize: 12, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase" }}>
+            <span
+              style={{
+                alignSelf: "flex-start",
+                padding: "5px 12px",
+                borderRadius: 999,
+                background: "rgba(255,255,255,.16)",
+                fontSize: 12,
+                fontWeight: 700,
+                letterSpacing: ".06em",
+                textTransform: "uppercase",
+              }}
+            >
               Verified CUNY students only
             </span>
             <h2 style={{ fontSize: 40, lineHeight: 1.1, color: "#fff" }}>
@@ -365,11 +454,36 @@ export default function AuthPages() {
               <em style={{ color: "var(--mp-ca)" }}>{side.b}</em>
               {side.c}
             </h2>
-            <p style={{ color: "rgba(255,255,255,.9)", maxWidth: 400 }}>{side.p}</p>
-            <ul style={{ listStyle: "none", padding: 0, margin: "8px 0 0", display: "flex", flexDirection: "column", gap: 10, fontWeight: 600 }}>
+            <p style={{ color: "rgba(255,255,255,.9)", maxWidth: 400 }}>
+              {side.p}
+            </p>
+            <ul
+              style={{
+                listStyle: "none",
+                padding: 0,
+                margin: "8px 0 0",
+                display: "flex",
+                flexDirection: "column",
+                gap: 10,
+                fontWeight: 600,
+              }}
+            >
               {bullets.map((b) => (
-                <li key={b} style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <li
+                  key={b}
+                  style={{ display: "flex", gap: 10, alignItems: "center" }}
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
                     <circle cx="12" cy="12" r="9" />
                     <path d="m8.5 12.5 2.5 2.5 4.5-5" />
                   </svg>
@@ -383,9 +497,25 @@ export default function AuthPages() {
           <div className="mp-auth-form">
             <span
               onClick={() => navigate("/")}
-              style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--mp-mute)", fontWeight: 600, cursor: "pointer", alignSelf: "flex-start" }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                color: "var(--mp-mute)",
+                fontWeight: 600,
+                cursor: "pointer",
+                alignSelf: "flex-start",
+              }}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              >
                 <path d="M15 18l-6-6 6-6" />
               </svg>
               Back to home
@@ -393,60 +523,145 @@ export default function AuthPages() {
 
             {/* ---------- LOGIN ---------- */}
             {view === "login" && step === "form" && (
-              <form style={{ display: "flex", flexDirection: "column", gap: 16 }} onSubmit={handleLoginSendCode}>
+              <form
+                style={{ display: "flex", flexDirection: "column", gap: 16 }}
+                onSubmit={handleLoginSendCode}
+              >
                 {heading("Welcome back", "Sign in to your account.")}
                 <div style={fieldStyle}>
                   <label style={labelStyle}>CUNY Email</label>
-                  <input className="mp-input" type="email" placeholder={emailPlaceholder} value={email} onChange={(e) => setEmail(e.target.value)} required />
+                  <input
+                    ref={loginEmailRef}
+                    className="mp-input"
+                    type="text"
+                    inputMode="email"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    placeholder={emailPlaceholder}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    onFocus={() => {
+                      // if only the ending is filled in, put the cursor in front of it
+                      if (email.startsWith("@")) {
+                        setTimeout(
+                          () => loginEmailRef.current?.setSelectionRange(0, 0),
+                          0,
+                        );
+                      }
+                    }}
+                    required
+                  />
                 </div>
+                {MailboxNote()}
                 {Err()}
-                <button type="submit" className="mp-btn mp-btn-primary mp-btn-lg" style={{ width: "100%" }} disabled={loading}>
+                <button
+                  type="submit"
+                  className="mp-btn mp-btn-primary mp-btn-lg"
+                  style={{ width: "100%" }}
+                  disabled={loading}
+                >
                   {loading ? "Sending..." : "Send verification code"}
                 </button>
                 <p style={{ textAlign: "center", color: "var(--mp-mute)" }}>
                   Don't have an account?{" "}
-                  {link(() => { setView("signup"); resetToForm(); }, "Sign up")}
+                  {link(() => {
+                    setView("signup");
+                    resetToForm();
+                  }, "Sign up")}
                 </p>
                 <p style={{ textAlign: "center" }}>
-                  {link(() => { setView("recover"); resetToForm(); }, "Can't access your CUNY email?")}
+                  {link(() => {
+                    setView("recover");
+                    resetToForm();
+                  }, "Can't access your CUNY email?")}
                 </p>
               </form>
             )}
             {view === "login" && step === "code" && (
-              <form style={{ display: "flex", flexDirection: "column", gap: 16 }} onSubmit={handleLoginVerify}>
-                {heading("Check your CUNY email", `We sent a code to ${email}.`)}
+              <form
+                style={{ display: "flex", flexDirection: "column", gap: 16 }}
+                onSubmit={handleLoginVerify}
+              >
+                {heading(
+                  "Check your CUNY email",
+                  `We sent a code to ${email}.`,
+                )}
                 {CodeField()}
                 {Err()}
-                <button type="submit" className="mp-btn mp-btn-primary mp-btn-lg" style={{ width: "100%" }} disabled={loading}>
+                <button
+                  type="submit"
+                  className="mp-btn mp-btn-primary mp-btn-lg"
+                  style={{ width: "100%" }}
+                  disabled={loading}
+                >
                   {loading ? "Verifying..." : "Log In"}
                 </button>
-                <button type="button" className="mp-btn mp-btn-ghost" onClick={resetToForm}>Change email</button>
+                <button
+                  type="button"
+                  className="mp-btn mp-btn-ghost"
+                  onClick={resetToForm}
+                >
+                  Change email
+                </button>
               </form>
             )}
 
             {/* ---------- RECOVER ---------- */}
             {view === "recover" && step === "form" && (
-              <form style={{ display: "flex", flexDirection: "column", gap: 16 }} onSubmit={handleRecoverSendCode}>
-                {heading("Recover your account", "Enter the backup email you saved in your profile. We'll send it a one-time code.")}
+              <form
+                style={{ display: "flex", flexDirection: "column", gap: 16 }}
+                onSubmit={handleRecoverSendCode}
+              >
+                {heading(
+                  "Recover your account",
+                  "Enter the backup email you saved in your profile. We'll send it a one-time code.",
+                )}
                 <div style={fieldStyle}>
                   <label style={labelStyle}>Backup email</label>
-                  <input className="mp-input" type="email" placeholder="you@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                  <input
+                    className="mp-input"
+                    type="email"
+                    placeholder="you@gmail.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
                 </div>
                 {Err()}
-                <button type="submit" className="mp-btn mp-btn-primary mp-btn-lg" style={{ width: "100%" }} disabled={loading}>
+                <button
+                  type="submit"
+                  className="mp-btn mp-btn-primary mp-btn-lg"
+                  style={{ width: "100%" }}
+                  disabled={loading}
+                >
                   {loading ? "Sending..." : "Send verification code"}
                 </button>
                 <p style={{ textAlign: "center" }}>
-                  {link(() => { setView("login"); resetToForm(); }, "Back to login")}
+                  {link(() => {
+                    setView("login");
+                    resetToForm();
+                  }, "Back to login")}
                 </p>
               </form>
             )}
             {view === "recover" && step === "code" && (
-              <form style={{ display: "flex", flexDirection: "column", gap: 16 }} onSubmit={handleRecoverVerify}>
-                {heading("Check your backup email", `We sent a code to ${email}.`)}
+              <form
+                style={{ display: "flex", flexDirection: "column", gap: 16 }}
+                onSubmit={handleRecoverVerify}
+              >
+                {heading(
+                  "Check your backup email",
+                  `We sent a code to ${email}.`,
+                )}
                 {CodeField()}
                 {Err()}
-                <button type="submit" className="mp-btn mp-btn-primary mp-btn-lg" style={{ width: "100%" }} disabled={loading}>
+                <button
+                  type="submit"
+                  className="mp-btn mp-btn-primary mp-btn-lg"
+                  style={{ width: "100%" }}
+                  disabled={loading}
+                >
                   {loading ? "Verifying..." : "Verify & log in"}
                 </button>
               </form>
@@ -454,28 +669,61 @@ export default function AuthPages() {
 
             {/* ---------- SIGNUP ---------- */}
             {view === "signup" && step === "form" && (
-              <form style={{ display: "flex", flexDirection: "column", gap: 16 }} onSubmit={handleSignupSendCode}>
-                {heading("Create your account", "Only CUNY students can join. It takes a minute.")}
+              <form
+                style={{ display: "flex", flexDirection: "column", gap: 16 }}
+                onSubmit={handleSignupSendCode}
+              >
+                {heading(
+                  "Create your account",
+                  "Only CUNY students can join. It takes a minute.",
+                )}
                 <div style={fieldStyle}>
                   <label style={labelStyle}>Full name</label>
-                  <input className="mp-input" type="text" placeholder="First and last name" value={name} onChange={(e) => setName(e.target.value)} required />
+                  <input
+                    className="mp-input"
+                    type="text"
+                    placeholder="First and last name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                  />
                 </div>
                 <div style={fieldStyle}>
                   <label style={labelStyle}>Which CUNY do you go to?</label>
-                  <select className="mp-input" value={campusId} onChange={(e) => setCampusId(e.target.value)} required>
+                  <select
+                    className="mp-input"
+                    value={campusId}
+                    onChange={(e) => handleCampusChange(e.target.value)}
+                    required
+                  >
                     <option value="">Select your campus...</option>
                     {campuses.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
                     ))}
                   </select>
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: 12,
+                  }}
+                >
                   <div style={fieldStyle}>
                     <label style={labelStyle}>What year are you in?</label>
-                    <select className="mp-input" value={year} onChange={(e) => setYear(e.target.value)} required>
+                    <select
+                      className="mp-input"
+                      value={year}
+                      onChange={(e) => setYear(e.target.value)}
+                      required
+                    >
                       <option value="">Select your year...</option>
                       {YEARS.map((y) => (
-                        <option key={y} value={y}>{y}</option>
+                        <option key={y} value={y}>
+                          {y}
+                        </option>
                       ))}
                     </select>
                   </div>
@@ -483,61 +731,89 @@ export default function AuthPages() {
                     <label style={labelStyle}>When are you graduating?</label>
                     <select
                       className="mp-input"
-                      value={gradOther ? "other" : expectedGraduation}
-                      onChange={(e) => {
-                        if (e.target.value === "other") {
-                          setGradOther(true);
-                          setExpectedGraduation("");
-                        } else {
-                          setGradOther(false);
-                          setExpectedGraduation(e.target.value);
-                        }
-                      }}
+                      value={expectedGraduation}
+                      onChange={(e) => setExpectedGraduation(e.target.value)}
                       required
                     >
                       <option value="">Select...</option>
                       {GRAD_OPTIONS.map((o) => (
-                        <option key={o.value} value={o.value}>{o.label}</option>
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
                       ))}
-                      <option value="other">Other date (pick from calendar)</option>
                     </select>
-                    {gradOther && (
-                      <input
-                        className="mp-input"
-                        type="month"
-                        value={expectedGraduation}
-                        onChange={(e) => setExpectedGraduation(e.target.value)}
-                        required
-                      />
-                    )}
                   </div>
                 </div>
                 <div style={fieldStyle}>
                   <label style={labelStyle}>School email</label>
-                  <input className="mp-input" type="email" placeholder={signupPlaceholder} value={email} onChange={(e) => setEmail(e.target.value)} required />
+                  <input
+                    ref={signupEmailRef}
+                    className="mp-input"
+                    type="text"
+                    inputMode="email"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    placeholder={signupPlaceholder}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
                 </div>
+                {MailboxNote()}
                 {Err()}
-                <button type="submit" className="mp-btn mp-btn-primary mp-btn-lg" style={{ width: "100%" }} disabled={loading}>
+                <button
+                  type="submit"
+                  className="mp-btn mp-btn-primary mp-btn-lg"
+                  style={{ width: "100%" }}
+                  disabled={loading}
+                >
                   {loading ? "Sending..." : "Send verification code"}
                 </button>
-                <p style={{ textAlign: "center", color: "var(--mp-mute)", fontSize: 14 }}>
+                <p
+                  style={{
+                    textAlign: "center",
+                    color: "var(--mp-mute)",
+                    fontSize: 14,
+                  }}
+                >
                   Only your campus stu-mail address can create an account.
                 </p>
                 <p style={{ textAlign: "center", color: "var(--mp-mute)" }}>
                   Already have an account?{" "}
-                  {link(() => { setView("login"); resetToForm(); }, "Log in")}
+                  {link(() => {
+                    setView("login");
+                    resetToForm();
+                  }, "Log in")}
                 </p>
               </form>
             )}
             {view === "signup" && step === "code" && (
-              <form style={{ display: "flex", flexDirection: "column", gap: 16 }} onSubmit={handleSignupVerify}>
-                {heading("Check your CUNY email", `We sent a code to ${email}.`)}
+              <form
+                style={{ display: "flex", flexDirection: "column", gap: 16 }}
+                onSubmit={handleSignupVerify}
+              >
+                {heading(
+                  "Check your CUNY email",
+                  `We sent a code to ${email}.`,
+                )}
                 {CodeField()}
                 {Err()}
-                <button type="submit" className="mp-btn mp-btn-primary mp-btn-lg" style={{ width: "100%" }} disabled={loading}>
+                <button
+                  type="submit"
+                  className="mp-btn mp-btn-primary mp-btn-lg"
+                  style={{ width: "100%" }}
+                  disabled={loading}
+                >
                   {loading ? "Creating account..." : "Verify & create account"}
                 </button>
-                <button type="button" className="mp-btn mp-btn-ghost" onClick={resetToForm}>Change email</button>
+                <button
+                  type="button"
+                  className="mp-btn mp-btn-ghost"
+                  onClick={resetToForm}
+                >
+                  Change email
+                </button>
               </form>
             )}
           </div>

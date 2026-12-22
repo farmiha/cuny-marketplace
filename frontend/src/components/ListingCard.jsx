@@ -50,10 +50,18 @@ export default function ListingCard({ listing, showMessage = true }) {
   return (
     <Link
       to={`/listing/${listing.id}`}
-      style={{ textDecoration: "none", color: "inherit", display: "block" }}
+      style={{
+        textDecoration: "none",
+        color: "inherit",
+        display: "block",
+        height: "100%",
+      }}
     >
-      <div className="mp-root">
-        <div className="mp-lcard" style={{ position: "relative" }}>
+      <div className="mp-root" style={{ height: "100%" }}>
+        <div
+          className="mp-lcard"
+          style={{ position: "relative", height: "100%" }}
+        >
           <div
             className={listing.imageUrl ? "mp-limg" : "mp-limg mp-limg-empty"}
             style={
@@ -96,10 +104,32 @@ export default function ListingCard({ listing, showMessage = true }) {
             )}
           </div>
 
-          <div className="mp-lbody">
+          {/* title takes 2 lines and meta 1 line, so every card is the same size */}
+          <div className="mp-lbody" style={{ flex: 1 }}>
             <div className="mp-lprice">${listing.price}</div>
-            <div className="mp-ltitle">{listing.title}</div>
-            <div className="mp-lmeta">{meta}</div>
+            <div
+              className="mp-ltitle"
+              style={{
+                display: "-webkit-box",
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: "vertical",
+                overflow: "hidden",
+                lineHeight: 1.3,
+                minHeight: "2.6em",
+              }}
+            >
+              {listing.title}
+            </div>
+            <div
+              className="mp-lmeta"
+              style={{
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {meta}
+            </div>
           </div>
 
           {/* who is selling it, with a small Follow button like the design */}

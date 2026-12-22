@@ -5,6 +5,7 @@ import Logo from "./Logo";
 import { CAMPUS_ORDER, CAMPUS_THEMES } from "../data/campusThemes";
 import { useCampusTheme } from "../hooks/useCampusTheme";
 import { supabase } from "../lib/supabaseClient";
+import { apiFetch } from "../lib/apiClient";
 import { useCart } from "../hooks/useCart";
 import { useUnread } from "./MessageAlerts";
 import NotificationBell from "./NotificationBell";
@@ -20,6 +21,48 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false); // hamburger menu on small screens
   const [campusOpen, setCampusOpen] = useState(false); // campus dropdown
   const campusRef = useRef(null);
+  const [profileOpen, setProfileOpen] = useState(false); // avatar dropdown
+  const [userName, setUserName] = useState("");
+  const profileRef = useRef(null);
+  const avatarRef = useRef(null);
+  const [avatarInk, setAvatarInk] = useState(""); // letter color picked for contrast
+
+  // close the avatar dropdown when clicking anywhere else
+  useEffect(() => {
+    function onDown(e) {
+      if (profileRef.current && !profileRef.current.contains(e.target))
+        setProfileOpen(false);
+    }
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, []);
+
+  // keep the circle's color, but pick white or dark letters so they are always easy to read
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const el = avatarRef.current;
+      if (!el) return;
+      const m = getComputedStyle(el).backgroundColor.match(/[\d.]+/g);
+      if (!m || m.length < 3) return;
+      const [r, g, b] = m.slice(0, 3).map(Number);
+      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      setAvatarInk(lum > 0.6 ? "#14182b" : "#ffffff");
+    }, 60);
+    return () => clearTimeout(t);
+  }, [campus, mode, session]);
+
+  // get the logged in person's name, for the letter on their avatar
+  useEffect(() => {
+    if (!session) {
+      setUserName("");
+      return;
+    }
+    apiFetch("/auth/me", {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    })
+      .then((me) => setUserName(me?.name || ""))
+      .catch(() => {});
+  }, [session?.user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // close the campus dropdown when clicking anywhere else
   useEffect(() => {
@@ -61,6 +104,15 @@ export default function Navbar() {
     navigate("/");
   }
 
+  // initials from first and last name (falls back to the email)
+  const nameParts = (userName || session?.user?.email?.split("@")[0] || "?")
+    .trim()
+    .split(/\s+/);
+  const initials = (
+    nameParts[0].charAt(0) +
+    (nameParts.length > 1 ? nameParts[nameParts.length - 1].charAt(0) : "")
+  ).toUpperCase();
+
   const navLinkClass = ({ isActive }) =>
     "mp-link nav-link" + (isActive ? " mp-on active" : "");
 
@@ -73,14 +125,11 @@ export default function Navbar() {
           </NavLink>
 
           <nav className="mp-links">
-            <NavLink to="/" end className={navLinkClass}>
-              Home
-            </NavLink>
             <NavLink to="/browse" className={navLinkClass}>
               Browse
             </NavLink>
             <NavLink to="/wanted" className={navLinkClass}>
-              Wanted
+              Requests
             </NavLink>
             <NavLink
               to="/messages"
@@ -237,12 +286,60 @@ export default function Navbar() {
             </NavLink>
 
             {session ? (
-              <button
-                className="mp-btn mp-btn-ghost"
-                onClick={() => setConfirmSignOut(true)}
-              >
-                Sign Out
-              </button>
+              /* avatar with the first letter of their name; opens View profile and Sign out */
+              <div style={{ position: "relative" }} ref={profileRef}>
+                <button
+                  type="button"
+                  className="mp-avatar"
+                  ref={avatarRef}
+                  aria-label="Account menu"
+                  aria-haspopup="menu"
+                  aria-expanded={profileOpen}
+                  onClick={() => setProfileOpen((v) => !v)}
+                  style={{
+                    width: 40,
+                    height: 40,
+                    border: 0,
+                    cursor: "pointer",
+                    fontSize: 15,
+                    fontFamily: "inherit",
+                    ...(avatarInk ? { color: avatarInk } : {}),
+                  }}
+                >
+                  {initials}
+                </button>
+                {profileOpen && (
+                  <div
+                    className="mp-cmenu"
+                    role="menu"
+                    style={{ left: "auto", right: 0, top: 48, width: 220 }}
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="mp-cmenu-item"
+                      onClick={() => {
+                        setProfileOpen(false);
+                        navigate("/profile");
+                      }}
+                    >
+                      View profile
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="mp-cmenu-item"
+                      style={{ color: "var(--mp-bad)" }}
+                      onClick={() => {
+                        setProfileOpen(false);
+                        setConfirmSignOut(true);
+                      }}
+                    >
+                      Sign out
+                    </button>
+                  </div>
+                )}
+              </div>
             ) : (
               <button
                 className="mp-btn mp-btn-ghost"
@@ -288,7 +385,7 @@ export default function Navbar() {
               Browse
             </NavLink>
             <NavLink to="/wanted" className={navLinkClass}>
-              Wanted
+              Requests
             </NavLink>
             <NavLink to="/messages" className={navLinkClass}>
               Messages

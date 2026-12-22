@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useCampusTheme } from "../hooks/useCampusTheme";
 import { CATEGORIES, getCampusKey } from "../data/campusThemes";
 import { supabase } from "../lib/supabaseClient";
-import { apiFetch } from "../lib/apiClient";
+import { apiFetch, apiGet } from "../lib/apiClient";
 import SignInModal from "../components/SignInModal";
 
 // turns a date into "10/21/2026 at 7:42 PM" in the person's own time zone
@@ -25,8 +25,12 @@ function formatNextPost(iso) {
 export default function Post() {
   const { theme, campus } = useCampusTheme();
   const navigate = useNavigate();
+  // when the address is /listing/:id/edit this same form edits that listing
+  const { id } = useParams();
+  const editing = !!id;
   const [showSignIn, setShowSignIn] = useState(false);
   const [imageFile, setImageFile] = useState(null);
+  const [currentImage, setCurrentImage] = useState(""); // the photo the listing already has (editing)
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [limitInfo, setLimitInfo] = useState(null); // set when they hit the daily posting limit
@@ -49,6 +53,8 @@ export default function Post() {
         setShowSignIn(true);
         return;
       }
+      // editing doesn't use up a post, so only new listings check the limit
+      if (editing) return;
       try {
         const info = await apiFetch("/listings/me/limit", {
           headers: { Authorization: `Bearer ${token}` },
@@ -59,7 +65,35 @@ export default function Post() {
       }
     }
     checkLimit();
-  }, []);
+  }, [editing]);
+
+  // editing: fill the form with the listing's current details
+  useEffect(() => {
+    if (!editing) return;
+    async function loadListing() {
+      try {
+        const listing = await apiGet(`/listings/${id}`);
+        const { data } = await supabase.auth.getSession();
+        // only the seller can edit, everyone else goes back to the listing
+        if (data.session && data.session.user.id !== listing.sellerId) {
+          navigate(`/listing/${id}`);
+          return;
+        }
+        setForm({
+          title: listing.title || "",
+          price: String(listing.price ?? ""),
+          category: listing.category?.name || "",
+          location: listing.location || "",
+          condition: listing.condition || "",
+          description: listing.description || "",
+        });
+        setCurrentImage(listing.imageUrl || "");
+      } catch {
+        navigate("/browse");
+      }
+    }
+    loadListing();
+  }, [editing, id, navigate]);
 
   const update = (field) => (e) =>
     setForm((f) => ({ ...f, [field]: e.target.value }));
@@ -79,6 +113,40 @@ export default function Post() {
 
     setSaving(true);
     try {
+      // editing: upload a new photo if they chose one, then save the changes
+      if (editing) {
+        let newImageUrl;
+        if (imageFile) {
+          const path = `${data.session.user.id}/${Date.now()}-${imageFile.name}`;
+          const { error: uploadError } = await supabase.storage
+            .from("listing-images")
+            .upload(path, imageFile);
+          if (uploadError) {
+            setError("Image upload failed: " + uploadError.message);
+            setSaving(false);
+            return;
+          }
+          newImageUrl = supabase.storage
+            .from("listing-images")
+            .getPublicUrl(path).data.publicUrl;
+        }
+        await apiFetch(`/listings/${id}`, {
+          method: "PUT",
+          headers: authHeaders,
+          body: JSON.stringify({
+            title: form.title,
+            price: form.price,
+            categoryName: form.category,
+            location: form.location,
+            condition: form.condition,
+            description: form.description,
+            ...(newImageUrl ? { imageUrl: newImageUrl } : {}),
+          }),
+        });
+        navigate(`/listing/${id}`);
+        return;
+      }
+
       // check the limit before uploading the image, so nothing gets uploaded for nothing
       const limit = await apiFetch("/listings/me/limit", {
         headers: authHeaders,
@@ -162,7 +230,10 @@ export default function Post() {
         id="page-post"
         style={{ maxWidth: 680, margin: "0 auto" }}
       >
-        <span className="back-link" onClick={() => navigate("/browse")}>
+        <span
+          className="back-link"
+          onClick={() => navigate(editing ? `/listing/${id}` : "/browse")}
+        >
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -172,16 +243,18 @@ export default function Post() {
           >
             <path d="M15 18l-6-6 6-6" />
           </svg>
-          Back to browse
+          {editing ? "Back to listing" : "Back to browse"}
         </span>
 
         <div className="section-head" style={{ marginBottom: 20 }}>
           <div>
-            <h2>Post a Listing</h2>
+            <h2>{editing ? "Edit Listing" : "Post a Listing"}</h2>
             <p className="sub">
-              {theme.key === "all"
-                ? "Fill in the details below. Listings are visible to CUNY students."
-                : `Fill in the details below. Listings are visible to ${theme.full} students.`}
+              {editing
+                ? "Change any details below, then save."
+                : theme.key === "all"
+                  ? "Fill in the details below. Listings are visible to CUNY students."
+                  : `Fill in the details below. Listings are visible to ${theme.full} students.`}
             </p>
           </div>
         </div>
@@ -241,7 +314,12 @@ export default function Post() {
                   <circle cx="9" cy="11" r="2" />
                   <path d="M21 16l-5-4-4 3-3-2-6 5" />
                 </svg>
-                <span>{imageFile?.name || "Choose file — no file chosen"}</span>
+                <span>
+                  {imageFile?.name ||
+                    (editing && currentImage
+                      ? "Keep current photo (or choose a new one)"
+                      : "Choose file — no file chosen")}
+                </span>
                 <input
                   type="file"
                   accept="image/*"
@@ -296,7 +374,13 @@ export default function Post() {
                 }}
                 disabled={saving}
               >
-                {saving ? "Posting..." : "Post Listing"}
+                {saving
+                  ? editing
+                    ? "Saving..."
+                    : "Posting..."
+                  : editing
+                    ? "Save changes"
+                    : "Post Listing"}
               </button>
             </div>
           </div>

@@ -100,13 +100,13 @@ export default function ReportButton({ listing }) {
   return (
     <>
       {alreadyReported && !open ? (
-        <p className="listing-meta" style={{ marginTop: 14 }}>
+        <p className="listing-meta" style={{ margin: 0 }}>
           You reported this listing. We're reviewing it.
         </p>
       ) : (
         <button
-          className="view-all"
-          style={{ borderRadius: 10, marginTop: 14 }}
+          className="mp-chip"
+          style={{ color: "var(--mp-bad)" }}
           onClick={handleOpen}
         >
           Report listing

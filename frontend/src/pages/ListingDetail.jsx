@@ -156,6 +156,22 @@ export default function ListingDetail() {
     <div className="mp-root" id="page-listing">
       <div className="mp-page">
         {backLink}
+        {listing.status === "sold" && (
+          <div
+            role="status"
+            style={{
+              background: "var(--mp-bad)",
+              color: "#fff",
+              fontWeight: 700,
+              textAlign: "center",
+              padding: "12px 16px",
+              borderRadius: 14,
+              marginBottom: 16,
+            }}
+          >
+            Sold out. This item is no longer available.
+          </div>
+        )}
         <div className="mp-listing-layout">
           {/* photo (or the category icon on the category color when there is no photo) */}
           <div>
@@ -394,16 +410,26 @@ export default function ListingDetail() {
                     {error}
                   </p>
                 )}
-                <button
-                  className="mp-btn mp-btn-ghost"
-                  style={{
-                    color: "var(--mp-bad)",
-                    borderColor: "var(--mp-bad)",
-                  }}
-                  onClick={() => setShowConfirm(true)}
-                >
-                  Delete listing
-                </button>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                  {listing.status === "active" && (
+                    <button
+                      className="mp-btn mp-btn-primary"
+                      onClick={() => navigate(`/listing/${listing.id}/edit`)}
+                    >
+                      Edit listing
+                    </button>
+                  )}
+                  <button
+                    className="mp-btn mp-btn-ghost"
+                    style={{
+                      color: "var(--mp-bad)",
+                      borderColor: "var(--mp-bad)",
+                    }}
+                    onClick={() => setShowConfirm(true)}
+                  >
+                    Delete listing
+                  </button>
+                </div>
               </div>
             )}
 

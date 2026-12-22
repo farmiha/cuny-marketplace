@@ -69,6 +69,7 @@ function AppShell() {
                 }
               />
               <Route path="/post" element={<Post />} />
+              <Route path="/listing/:id/edit" element={<Post />} />
               <Route path="/login" element={<AuthPages />} />
               <Route
                 path="/dashboard"

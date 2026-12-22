@@ -5,8 +5,11 @@ import { useCampusTheme } from "../hooks/useCampusTheme";
 
 // helpers that find things on the page (if one isn't found, the tip just shows in the middle)
 const byText = (tags, text) => () =>
-  [...document.querySelectorAll(tags)].find((el) => el.textContent.trim() === text);
-const navLink = (href) => () => document.querySelector(`.mp-links a[href="${href}"]`);
+  [...document.querySelectorAll(tags)].find(
+    (el) => el.textContent.trim() === text,
+  );
+const navLink = (href) => () =>
+  document.querySelector(`.mp-links a[href="${href}"]`);
 
 const STEPS = [
   {
@@ -61,7 +64,7 @@ const STEPS = [
 
 export default function OnboardingTour() {
   const navigate = useNavigate();
-    const { campus } = useCampusTheme();
+  const { campus } = useCampusTheme();
   const [i, setI] = useState(-1); // -1 means the tour is not running
   const [rect, setRect] = useState(null);
 
@@ -69,7 +72,6 @@ export default function OnboardingTour() {
   useEffect(() => {
     let t;
     const start = () => {
-        
       clearTimeout(t);
       t = setTimeout(() => setI(0), 600);
     };
@@ -84,7 +86,8 @@ export default function OnboardingTour() {
   useEffect(() => {
     if (i < 0) return undefined;
     const step = STEPS[i];
-    if (step.route && window.location.pathname !== step.route) navigate(step.route);
+    if (step.route && window.location.pathname !== step.route)
+      navigate(step.route);
 
     setRect(null);
     let scrolled = false;
@@ -96,10 +99,18 @@ export default function OnboardingTour() {
         scrolled = true;
         el.scrollIntoView({ block: "center" });
       }
-      const next = { top: r.top, left: r.left, width: r.width, height: r.height };
+      const next = {
+        top: r.top,
+        left: r.left,
+        width: r.width,
+        height: r.height,
+      };
       setRect((old) =>
-        old && old.top === next.top && old.left === next.left &&
-        old.width === next.width && old.height === next.height
+        old &&
+        old.top === next.top &&
+        old.left === next.left &&
+        old.width === next.width &&
+        old.height === next.height
           ? old
           : next,
       );
@@ -131,61 +142,135 @@ export default function OnboardingTour() {
     cardPos = { top: "50%", left: "50%", transform: "translate(-50%, -50%)" };
   }
 
-   return createPortal(
+  return createPortal(
     <div className="mp-root" data-campus={campus}>
       {/* invisible layer so the page behind can't be clicked during the tour */}
-      <div style={{ position: "fixed", inset: 0, zIndex: 4000, background: rect ? "transparent" : "rgba(0,0,0,.55)" }} />
+      <div
+        style={{
+          position: "fixed",
+          inset: 0,
+          zIndex: 4000,
+          background: rect ? "transparent" : "rgba(0,0,0,.55)",
+        }}
+      />
 
-      {/* the spotlight around the highlighted thing */}
-      {rect && (
-        <div
-          style={{
+      {/* the spotlight: four dim panels around the highlighted thing (much lighter on phones than one huge box-shadow) */}
+      {rect &&
+        (() => {
+          const hx = Math.max(0, rect.left - pad);
+          const hy = Math.max(0, rect.top - pad);
+          const hw = rect.width + pad * 2;
+          const hh = rect.height + pad * 2;
+          const dim = {
             position: "fixed",
-            top: rect.top - pad,
-            left: rect.left - pad,
-            width: rect.width + pad * 2,
-            height: rect.height + pad * 2,
-            borderRadius: 14,
-            boxShadow: "0 0 0 9999px rgba(0,0,0,.55)",
-            outline: "2px solid var(--mp-accent)",
+            background: "rgba(0,0,0,.55)",
             pointerEvents: "none",
             zIndex: 4001,
-            transition: "all .2s ease",
-          }}
-        />
-      )}
+          };
+          return (
+            <>
+              <div style={{ ...dim, top: 0, left: 0, right: 0, height: hy }} />
+              <div
+                style={{ ...dim, top: hy + hh, left: 0, right: 0, bottom: 0 }}
+              />
+              <div
+                style={{ ...dim, top: hy, left: 0, width: hx, height: hh }}
+              />
+              <div
+                style={{ ...dim, top: hy, left: hx + hw, right: 0, height: hh }}
+              />
+              <div
+                style={{
+                  position: "fixed",
+                  top: hy,
+                  left: hx,
+                  width: hw,
+                  height: hh,
+                  borderRadius: 14,
+                  outline: "2px solid var(--mp-accent)",
+                  pointerEvents: "none",
+                  zIndex: 4001,
+                }}
+              />
+            </>
+          );
+        })()}
 
       {/* the tip card */}
       <div
         className="mp-card"
-        style={{ position: "fixed", zIndex: 4002, width: W, padding: 20, display: "flex", flexDirection: "column", gap: 10, ...cardPos }}
+        style={{
+          position: "fixed",
+          zIndex: 4002,
+          width: W,
+          padding: 20,
+          display: "flex",
+          flexDirection: "column",
+          gap: 10,
+          ...cardPos,
+        }}
       >
-        <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: ".08em", textTransform: "uppercase", color: "var(--mp-mute)" }}>
+        <span
+          style={{
+            fontSize: 12,
+            fontWeight: 800,
+            letterSpacing: ".08em",
+            textTransform: "uppercase",
+            color: "var(--mp-mute)",
+          }}
+        >
           Step {i + 1} of {STEPS.length}
         </span>
         <b style={{ fontSize: 18 }}>{step.title}</b>
-        <p style={{ color: "var(--mp-mute)", fontSize: 14, margin: 0 }}>{step.text}</p>
+        <p style={{ color: "var(--mp-mute)", fontSize: 14, margin: 0 }}>
+          {step.text}
+        </p>
 
-        <div style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
+        <div
+          style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}
+        >
           {step.last ? (
             <>
-              <button className="mp-btn mp-btn-primary" onClick={() => finish(false)}>Finish</button>
-              <button className="mp-btn mp-btn-ghost" onClick={() => finish(true)}>Open the Guide</button>
+              <button
+                className="mp-btn mp-btn-primary"
+                onClick={() => finish(false)}
+              >
+                Finish
+              </button>
+              <button
+                className="mp-btn mp-btn-ghost"
+                onClick={() => finish(true)}
+              >
+                Open the Guide
+              </button>
             </>
           ) : (
             <>
-              <button className="mp-btn mp-btn-primary" onClick={() => setI(i + 1)}>
+              <button
+                className="mp-btn mp-btn-primary"
+                onClick={() => setI(i + 1)}
+              >
                 {step.first ? "Start tour" : "Next"}
               </button>
               {!step.first && (
-                <button className="mp-btn mp-btn-ghost" onClick={() => setI(i - 1)}>Back</button>
+                <button
+                  className="mp-btn mp-btn-ghost"
+                  onClick={() => setI(i - 1)}
+                >
+                  Back
+                </button>
               )}
-              <button className="mp-btn mp-btn-ghost" onClick={() => finish(false)}>Skip</button>
+              <button
+                className="mp-btn mp-btn-ghost"
+                onClick={() => finish(false)}
+              >
+                Skip
+              </button>
             </>
           )}
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }
