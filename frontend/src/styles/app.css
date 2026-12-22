@@ -9,7 +9,8 @@
   --line: rgba(36, 29, 23, 0.12);
   --muted: #7a6f61;
   --radius: 18px;
-  --shadow: 0 2px 3px rgba(36, 29, 23, 0.05), 0 14px 30px -18px rgba(36, 29, 23, 0.35);
+  --shadow:
+    0 2px 3px rgba(36, 29, 23, 0.05), 0 14px 30px -18px rgba(36, 29, 23, 0.35);
 
   --primary: #1e3a73;
   --primary-ink: #ffffff;
@@ -31,9 +32,17 @@ html[data-mode="dark"] {
 body {
   background: var(--paper);
   color: var(--ink);
-  font-family: "Plus Jakarta Sans", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  font-family:
+    "Plus Jakarta Sans",
+    system-ui,
+    -apple-system,
+    Segoe UI,
+    Roboto,
+    sans-serif;
   -webkit-font-smoothing: antialiased;
-  transition: background 0.25s ease, color 0.25s ease;
+  transition:
+    background 0.25s ease,
+    color 0.25s ease;
 }
 .wrap {
   max-width: 1180px;
@@ -134,7 +143,9 @@ nav.primary a.nav-link.active {
   border: 1px solid rgba(255, 255, 255, 0.28);
   color: var(--primary-ink);
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
 }
 .icon-btn:hover {
   background: rgba(255, 255, 255, 0.24);
@@ -212,18 +223,30 @@ main {
   content: "";
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1.6px, transparent 1.6px);
+  background-image: radial-gradient(
+    rgba(255, 255, 255, 0.14) 1.6px,
+    transparent 1.6px
+  );
   background-size: 22px 22px;
-  -webkit-mask-image: radial-gradient(ellipse 60% 90% at 15% 20%, black 0%, transparent 70%);
-  mask-image: radial-gradient(ellipse 60% 90% at 15% 20%, black 0%, transparent 70%);
+  -webkit-mask-image: radial-gradient(
+    ellipse 60% 90% at 15% 20%,
+    black 0%,
+    transparent 70%
+  );
+  mask-image: radial-gradient(
+    ellipse 60% 90% at 15% 20%,
+    black 0%,
+    transparent 70%
+  );
   z-index: 1;
 }
 .hero-photo {
   position: absolute;
   inset: 0;
   background-image: var(--hero-bg);
-  background-size: cover;
-  background-position: center;
+  background-size: var(--hero-fit, cover);
+  background-repeat: no-repeat;
+  background-position: var(--hero-pos, center);
   opacity: 0.6;
   filter: saturate(1.05);
   transition: opacity 0.3s ease;
@@ -232,7 +255,12 @@ main {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, rgba(0, 0, 0, 0.62) 20%, rgba(0, 0, 0, 0.15) 60%, rgba(0, 0, 0, 0.05) 100%);
+  background: linear-gradient(
+    100deg,
+    rgba(0, 0, 0, 0.62) 20%,
+    rgba(0, 0, 0, 0.15) 60%,
+    rgba(0, 0, 0, 0.05) 100%
+  );
 }
 .hero-content {
   position: relative;
@@ -306,7 +334,9 @@ main {
   font-weight: 700;
   font-size: 0.9rem;
   border: 1.5px solid rgba(255, 255, 255, 0.4);
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
 }
 .cta-secondary:hover {
   background: rgba(255, 255, 255, 0.1);
@@ -370,7 +400,10 @@ main {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  transition: border-color 0.2s ease, transform 0.15s ease, background 0.3s ease;
+  transition:
+    border-color 0.2s ease,
+    transform 0.15s ease,
+    background 0.3s ease;
 }
 .chip svg {
   width: 15px;
@@ -408,7 +441,9 @@ main {
   border: 1.5px solid var(--line);
   padding: 9px 18px;
   border-radius: 999px;
-  transition: border-color 0.2s ease, color 0.3s ease;
+  transition:
+    border-color 0.2s ease,
+    color 0.3s ease;
   white-space: nowrap;
   background: transparent;
   cursor: pointer;
@@ -428,7 +463,9 @@ main {
   border-radius: var(--radius);
   overflow: hidden;
   box-shadow: var(--shadow);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
   position: relative;
 }
 .listing:hover {
@@ -461,7 +498,9 @@ main {
   padding: 4px 9px;
   border-radius: 7px;
   transform: rotate(-4deg);
-  transition: background 0.3s ease, color 0.3s ease;
+  transition:
+    background 0.3s ease,
+    color 0.3s ease;
 }
 .price-tag {
   position: absolute;
@@ -693,7 +732,9 @@ footer .foot-brand span.sw {
   font-weight: 700;
   font-size: 0.9rem;
   cursor: pointer;
-  transition: background 0.3s ease, transform 0.15s ease;
+  transition:
+    background 0.3s ease,
+    transform 0.15s ease;
 }
 .cta-primary-solid:hover {
   transform: translateY(-1px);
@@ -768,7 +809,9 @@ footer .foot-brand span.sw {
   font-family: inherit;
   cursor: pointer;
   color: var(--muted);
-  transition: background 0.2s ease, color 0.2s ease;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
 }
 .seg-btn.active {
   background: var(--primary);
@@ -836,7 +879,10 @@ footer .foot-brand span.sw {
   font-size: 0.82rem;
   font-family: inherit;
   cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
 }
 .campus-pick-card.selected .cp-select {
   background: var(--primary);
@@ -995,7 +1041,9 @@ footer .foot-brand span.sw {
   font-weight: 700;
   font-size: 0.92rem;
   cursor: pointer;
-  transition: background 0.3s ease, transform 0.15s ease;
+  transition:
+    background 0.3s ease,
+    transform 0.15s ease;
   display: flex;
   align-items: center;
   justify-content: center;

@@ -41,7 +41,8 @@ export const CAMPUS_THEMES = {
     primaryInk: "#0b2536",
     accent: "#3E464C",
     accentInk: "#ffffff",
-    photo: "/campus-photos/csi.jpg",
+    photo: "/campus-photos/csi.jpeg",
+    focus: "50% 80%",
   },
   brooklyn: {
     key: "brooklyn",
@@ -53,6 +54,7 @@ export const CAMPUS_THEMES = {
     accent: "#F1C400",
     accentInk: "#3a2c00",
     photo: "/campus-photos/brooklyn.jpg",
+    focus: "30% 25%",
   },
   queens: {
     key: "queens",
@@ -63,7 +65,8 @@ export const CAMPUS_THEMES = {
     primaryInk: "#ffffff",
     accent: "#78AEE6",
     accentInk: "#052540",
-    photo: "/campus-photos/queens.jpg",
+    photo: "/campus-photos/queens.png",
+    focus: "30% 25%",
   },
   ccny: {
     key: "ccny",
@@ -96,7 +99,9 @@ export const CAMPUS_THEMES = {
     primaryInk: "#ffffff",
     accent: "#85C440",
     accentInk: "#16300a",
-    photo: "/campus-photos/lehman.jpeg",
+    photo: "/campus-photos/lehman.jpg",
+    // where the photo sits in the hero: "x y" (0% = top/left, 100% = bottom/right)
+    focus: "50% 16%",
   },
   mec: {
     key: "mec",
@@ -108,6 +113,7 @@ export const CAMPUS_THEMES = {
     accent: "#231F20",
     accentInk: "#ffffff",
     photo: "/campus-photos/medgar-evers.jpg",
+    focus: "50% 50%",
   },
   jjay: {
     key: "jjay",
@@ -130,6 +136,7 @@ export const CAMPUS_THEMES = {
     accent: "#F4AA00",
     accentInk: "#2a1a00",
     photo: "/campus-photos/city-tech.jpg",
+    focus: "50% 80%",
   },
   bmcc: {
     key: "bmcc",

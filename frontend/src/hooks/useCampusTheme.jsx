@@ -29,6 +29,8 @@ export function CampusThemeProvider({ children }) {
       "--hero-bg",
       theme.photo ? `url(${theme.photo})` : "none",
     );
+    root.style.setProperty("--hero-pos", theme.focus || "center");
+    root.style.setProperty("--hero-fit", theme.fit || "cover");
   }, [theme]);
 
   useEffect(() => {
