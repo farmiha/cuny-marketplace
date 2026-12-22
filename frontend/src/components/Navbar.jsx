@@ -145,9 +145,6 @@ export default function Navbar() {
                 <span className="mp-badge">{unread > 9 ? "9+" : unread}</span>
               )}
             </NavLink>
-            <NavLink to="/profile" className={navLinkClass}>
-              Profile
-            </NavLink>
             <NavLink to="/analytics" className={navLinkClass}>
               Dashboard
             </NavLink>
