@@ -1,6 +1,8 @@
 require("dotenv/config");
 const express = require("express");
 const cors = require("cors");
+const helmet = require("helmet");
+const { rateLimit } = require("express-rate-limit");
 const http = require("http");
 const { Server } = require("socket.io");
 const analyticsRouter = require("./routes/analytics");
@@ -32,6 +34,13 @@ const { startCleanupJob } = require("./cleanupMessage/cleanupMessage");
 const adminRoutes = require("./routes/admin");
 
 const app = express();
+
+// Render sits behind a proxy, so trust it. Without this every student would look like
+// the same IP address and share one rate limit.
+app.set("trust proxy", 1);
+
+// basic security headers
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 app.use(cors());
 
 // Stripe's webhook needs the RAW request body, so it has to be registered
@@ -43,6 +52,32 @@ app.post(
 );
 
 app.use(express.json());
+
+// Rate limits (these go after the Stripe webhook above, so Stripe is never blocked).
+// 1) everything: 600 requests per minute per IP, which is plenty for normal use
+//    and a whole campus sharing one wifi
+app.use(
+  rateLimit({
+    windowMs: 60 * 1000,
+    limit: 600,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: "Too many requests. Please slow down and try again." },
+  }),
+);
+// 2) sign up / recovery steps (POST only, so /auth/me is not affected): 40 per 15 minutes
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 40,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    message: "Too many attempts. Please wait a few minutes and try again.",
+  },
+});
+app.use("/auth", (req, res, next) =>
+  req.method === "POST" ? authLimiter(req, res, next) : next(),
+);
 
 app.use("/auth", authRoutes);
 app.use("/campuses", campusRoutes);

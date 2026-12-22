@@ -97,6 +97,9 @@ export default function Footer() {
             <Link to="/guide" style={linkStyle} onClick={toTop}>
               How it works
             </Link>
+            <Link to="/privacy" style={linkStyle} onClick={toTop}>
+              Privacy &amp; Safety
+            </Link>
             <Link to="/cart" style={linkStyle} onClick={toTop}>
               Your cart
             </Link>

@@ -125,6 +125,9 @@ export default function Navbar() {
           </NavLink>
 
           <nav className="mp-links">
+            <NavLink to="/about" className={navLinkClass}>
+              About
+            </NavLink>
             <NavLink to="/browse" className={navLinkClass}>
               Browse
             </NavLink>
@@ -380,6 +383,9 @@ export default function Navbar() {
           <nav className="mobile-menu" onClick={() => setMenuOpen(false)}>
             <NavLink to="/" end className={navLinkClass}>
               Home
+            </NavLink>
+            <NavLink to="/about" className={navLinkClass}>
+              About
             </NavLink>
             <NavLink to="/browse" className={navLinkClass}>
               Browse

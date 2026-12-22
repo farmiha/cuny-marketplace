@@ -156,6 +156,38 @@ export default function Browse() {
     followingIds,
   ]);
 
+  // how many listings are in each category (with the other filters applied)
+  const categoryCounts = useMemo(() => {
+    let items = listings.filter((l) =>
+      l.title.toLowerCase().includes(search.toLowerCase()),
+    );
+    if (campusOnly)
+      items = items.filter((l) => campusKeyById[l.campusId] === campus);
+    if (followingOnly)
+      items = items.filter((l) => followingIds.includes(l.sellerId));
+    if (minPrice !== "")
+      items = items.filter((l) => l.price >= Number(minPrice));
+    if (maxPrice !== "")
+      items = items.filter((l) => l.price <= Number(maxPrice));
+    items = items.filter((l) => !l.condition || conds.includes(l.condition));
+    const counts = { "All categories": items.length };
+    CATEGORIES.forEach((c) => {
+      counts[c] = items.filter((l) => l.category === c).length;
+    });
+    return counts;
+  }, [
+    listings,
+    search,
+    minPrice,
+    maxPrice,
+    conds,
+    campusOnly,
+    campusKeyById,
+    campus,
+    followingOnly,
+    followingIds,
+  ]);
+
   // go back to the first 8 whenever the filters or the ranking change
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
@@ -271,20 +303,8 @@ export default function Browse() {
           </select>
         </div>
 
-        <div
-          style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 18 }}
-        >
-          {["All categories", ...CATEGORIES].map((c) => (
-            <button
-              key={c}
-              type="button"
-              className={"mp-chip" + (category === c ? " mp-on" : "")}
-              onClick={() => setCategory(c)}
-            >
-              {c === "All categories" ? "All" : c}
-            </button>
-          ))}
-          {loggedIn && (
+        {loggedIn && (
+          <div style={{ marginTop: 18 }}>
             <button
               type="button"
               className={"mp-chip" + (followingOnly ? " mp-on" : "")}
@@ -293,13 +313,52 @@ export default function Browse() {
             >
               Following only
             </button>
-          )}
-        </div>
+          </div>
+        )}
 
         <div className="mp-browse-layout">
           {/* filters */}
           <aside className="mp-card mp-filters">
-            <h3 style={{ fontSize: 15 }}>Price</h3>
+            <h3 style={{ fontSize: 15 }}>Category</h3>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: 2,
+                marginTop: 8,
+              }}
+            >
+              {["All categories", ...CATEGORIES].map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={category === c}
+                  onClick={() => setCategory(c)}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    width: "100%",
+                    padding: "7px 10px",
+                    border: 0,
+                    borderRadius: 10,
+                    cursor: "pointer",
+                    textAlign: "left",
+                    font: "inherit",
+                    color: category === c ? "var(--mp-accent)" : "inherit",
+                    fontWeight: category === c ? 800 : 500,
+                    background:
+                      category === c ? "var(--mp-accent-soft)" : "transparent",
+                  }}
+                >
+                  <span>{c === "All categories" ? "All" : c}</span>
+                  <span style={{ color: "var(--mp-mute)", fontWeight: 500 }}>
+                    {categoryCounts[c] ?? 0}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <h3 style={{ fontSize: 15, marginTop: 20 }}>Price</h3>
             <div
               style={{
                 display: "grid",
@@ -365,9 +424,30 @@ export default function Browse() {
 
           {/* results */}
           <div>
-            <p style={{ color: "var(--mp-mute)", marginBottom: 12 }}>
-              {filtered.length} listing{filtered.length === 1 ? "" : "s"}
-            </p>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                flexWrap: "wrap",
+                marginBottom: 12,
+              }}
+            >
+              <p style={{ color: "var(--mp-mute)" }}>
+                {filtered.length} listing{filtered.length === 1 ? "" : "s"}
+              </p>
+              {category !== "All categories" && (
+                <button
+                  type="button"
+                  className="mp-chip mp-on"
+                  style={{ height: 30, padding: "0 12px" }}
+                  aria-label={`Remove ${category} filter`}
+                  onClick={() => setCategory("All categories")}
+                >
+                  {category} ✕
+                </button>
+              )}
+            </div>
             <div className="mp-grid3">
               {visible.map((listing) => (
                 <ListingCard key={listing.id} listing={listing} />

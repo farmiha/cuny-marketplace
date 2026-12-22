@@ -16,6 +16,7 @@ import Post from "./pages/Post";
 import AuthPages from "./pages/AuthPages";
 import Dashboard, { MessagesPage, ProfilePage } from "./pages/Dashboard";
 import About from "./pages/About";
+import Privacy from "./pages/Privacy";
 import Cart from "./pages/Cart";
 import Checkout from "./pages/Checkout";
 import OrderConfirmation from "./pages/OrderConfirmation";
@@ -100,6 +101,14 @@ function AppShell() {
                 element={
                   <Legacy>
                     <About />
+                  </Legacy>
+                }
+              />
+              <Route
+                path="/privacy"
+                element={
+                  <Legacy>
+                    <Privacy />
                   </Legacy>
                 }
               />
